@@ -1,0 +1,7 @@
+{
+  "rewrites": [
+    { "source": "/", "destination": "/preview/index.html" },
+    { "source": "/download/adhere-social-suite.zip", "destination": "/adhere-complete-social-suite.zip" },
+    { "source": "/download/adhere-tiktok-yuchiie.zip", "destination": "/tiktok/showcase-01-yuchiie/adhere-tiktok-yuchiie-pack.zip" }
+  ]
+}
