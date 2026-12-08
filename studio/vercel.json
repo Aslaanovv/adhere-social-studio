@@ -1,4 +1,6 @@
 {
+  "installCommand": "echo \"static site: no install needed\"",
+  "buildCommand": "echo \"static site: no build needed\"",
   "rewrites": [
     { "source": "/", "destination": "/preview/index.html" },
     { "source": "/download/adhere-social-suite.zip", "destination": "/adhere-complete-social-suite.zip" },
