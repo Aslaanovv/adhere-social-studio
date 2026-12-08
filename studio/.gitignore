@@ -4,3 +4,6 @@ __pycache__/
 .venv/
 .DS_Store
 *.zip
+# deliverable bundles served by preview/serve.py download links
+!adhere-complete-social-suite.zip
+!tiktok/showcase-01-yuchiie/adhere-tiktok-yuchiie-pack.zip
