@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ADHERE — 4-Platform Brand Launch & Showcases Studio</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --surface: #181b24;
+      --surface-2: #202431;
+      --border: #2e3446;
+      --yellow: #fcda00;
+      --yellow-dim: rgba(252, 218, 0, 0.14);
+      --text: #ffffff;
+      --muted: #a6b0c3;
+      --ink: #111318;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.5;
+      min-height: 100vh;
+      background-image:
+        linear-gradient(to right, rgba(255,255,255,0.024) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.024) 1px, transparent 1px);
+      background-size: 64px 64px;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(15, 17, 23, 0.92);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .brand-lockup { display: flex; align-items: center; gap: 14px; }
+    .brand-lockup img { height: 36px; width: auto; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--yellow-dim);
+      border: 1px solid rgba(252, 218, 0, 0.45);
+      color: var(--yellow);
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .tab-btn {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+    .tab-btn:hover { color: var(--text); border-color: #4e5978; }
+    .tab-btn.active {
+      background: var(--yellow);
+      color: var(--ink);
+      border-color: var(--yellow);
+      font-weight: 800;
+    }
+    .container { max-width: 1340px; margin: 0 auto; padding: 30px 24px 80px; }
+    .section { display: none; }
+    .section.active { display: block; }
+
+    .hero-header {
+      margin-bottom: 26px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+    .hero-header h1 {
+      font-size: clamp(24px, 3.2vw, 38px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-top: 8px;
+    }
+    .hero-header h1 span { color: var(--yellow); }
+    .hero-header p { color: var(--muted); max-width: 680px; margin-top: 6px; font-size: 14.5px; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 430px 1fr;
+      gap: 28px;
+      align-items: start;
+    }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .viewer-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .frame-box {
+      width: 390px;
+      aspect-ratio: 4 / 5;
+      background: #0b0c10;
+      border-radius: 26px;
+      border: 4px solid #2b3040;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.6), 0 0 0 1px rgba(252,218,0,0.22);
+      position: relative;
+      overflow: hidden;
+      transition: aspect-ratio 0.25s ease;
+    }
+    .frame-box.tall {
+      width: 350px;
+      aspect-ratio: 9 / 16;
+      border-radius: 36px;
+    }
+    .frame-box img, .frame-box video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .nav-arrow {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid rgba(252,218,0,0.55);
+      background: rgba(15,17,23,0.85);
+      color: var(--yellow);
+      font-size: 18px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+    }
+    .nav-arrow.prev { left: 10px; }
+    .nav-arrow.next { right: 10px; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 22px;
+      margin-bottom: 20px;
+    }
+    .card h3 {
+      font-size: 16.5px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .card p.sub { color: var(--muted); font-size: 13px; margin-bottom: 14px; }
+
+    .thumb-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .thumb {
+      border-radius: 10px;
+      overflow: hidden;
+      border: 2px solid transparent;
+      cursor: pointer;
+      opacity: 0.65;
+      transition: all 0.18s;
+      background: #111;
+    }
+    .thumb:hover { opacity: 0.95; }
+    .thumb.active { border-color: var(--yellow); opacity: 1; transform: translateY(-2px); }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .btn-row { display: flex; flex-wrap: wrap; gap: 9px; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 15px;
+      border-radius: 11px;
+      font-size: 12.5px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      transition: all 0.18s;
+    }
+    .btn:hover { border-color: var(--yellow); color: var(--yellow); }
+    .btn.primary { background: var(--yellow); color: var(--ink); border-color: var(--yellow); }
+    .btn.primary:hover { filter: brightness(1.06); color: var(--ink); }
+    .btn.active-pill { border-color: var(--yellow); color: var(--yellow); background: var(--yellow-dim); }
+
+    .copy-box {
+      background: #11131a;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      color: #e5e9f2;
+      white-space: pre-wrap;
+      margin-bottom: 12px;
+      line-height: 1.55;
+      max-height: 270px;
+      overflow-y: auto;
+    }
+
+    .video-duo {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 24px;
+      margin-bottom: 24px;
+    }
+    .cover-preview {
+      width: 100%;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+      display: block;
+    }
+    .hl-row {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .hl-item { text-align: center; width: 92px; }
+    .hl-item img {
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      display: block;
+      margin: 0 auto 6px;
+    }
+    .hl-item span { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+  </style>
+</head>
+<body>
+
+  <div id="dlbar" style="position:sticky;top:0;z-index:9999;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:11px 16px;background:#fcda00;color:#111318;font:600 14px/1.35 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+    <span style="flex:1 1 200px;min-width:0;">📦 الحزمة الكاملة — 52 ملف · 13 ميجا</span>
+    <a id="dlbtn" href="/adhere-complete-social-suite.zip" download
+       style="display:inline-block;padding:9px 18px;border-radius:999px;background:#111318;color:#fcda00;text-decoration:none;font-weight:700;white-space:nowrap;">⤓ نزّل الزيب</a>
+    <button type="button" onclick="document.getElementById('dlbar').style.display='none'"
+       aria-label="close" style="border:0;background:transparent;color:#111318;font-size:19px;line-height:1;cursor:pointer;padding:2px 4px;">×</button>
+  </div>
+  <script>
+    // If the browser blocks the download inside a sandboxed iframe, open it directly.
+    document.getElementById('dlbtn').addEventListener('click', function (e) {
+      e.preventDefault();
+      var url = new URL(this.getAttribute('href'), location.href).href;
+      window.open(url, '_blank', 'noopener');
+    });
+  </script>
+
+  <header class="topbar">
+    <div class="brand-lockup">
+      <img src="/brand-assets/adhere-logo-transparent-darkbg.png" alt="Adhere Logo" />
+      <span class="badge">LinkedIn • Instagram • Facebook • TikTok</span>
+    </div>
+    <nav class="tabs">
+      <button class="tab-btn active" onclick="switchTab('p1', this)">Launch 01 • Who Is Adhere</button>
+      <button class="tab-btn" onclick="switchTab('p2', this)">Launch 02 • What We Build</button>
+      <button class="tab-btn" onclick="switchTab('promo', this)">Launch 03 • Promo Videos</button>
+      <button class="tab-btn" onclick="switchTab('covers', this)">Covers, Highlights & Bios</button>
+      <button class="tab-btn" onclick="switchTab('yuchiie', this)">Showcase 01 • Yuchiie</button>
+      <a class="btn primary" href="/adhere-complete-social-suite.zip" download style="border-radius:999px;">↓ Download Complete Suite (.ZIP)</a>
+    </nav>
+  </header>
+
+  <main class="container">
+
+    <!-- TAB 1: LAUNCH POST 01 (WHO IS ADHERE) -->
+    <section id="tab-p1" class="section active">
+      <div class="hero-header">
+        <div>
+          <span class="badge">PHASE 0 • POST #01 // BRAND MANIFESTO (ALL 4 PLATFORMS)</span>
+          <h1>Meet Adhere: <span>Who We Are</span></h1>
+          <p>6-slide agency launch deck in native <strong>4:5</strong> (Instagram, LinkedIn PDF & Facebook) + <strong>9:16</strong> (TikTok Photo Mode & IG Stories).</p>
+        </div>
+        <div class="btn-row">
+          <button id="p1-btn-4x5" class="btn active-pill" onclick="setDeckRatio('p1', '4x5')">4:5 Feed (IG / LinkedIn / FB)</button>
+          <button id="p1-btn-9x16" class="btn" onclick="setDeckRatio('p1', '9x16')">9:16 Vertical (TikTok / Stories)</button>
+          <a class="btn primary" href="/launch/post-01-who-is-adhere/adhere-01-who-is-adhere-linkedin.pdf?download=1" download>↓ LinkedIn Carousel PDF</a>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="viewer-stage">
+          <div id="p1-frame" class="frame-box">
+            <button class="nav-arrow prev" onclick="stepDeck('p1', -1)">‹</button>
+            <img id="p1-main-img" src="/launch/post-01-who-is-adhere/carousel-4x5/slide-01-meet-adhere.png" alt="Slide" />
+            <button class="nav-arrow next" onclick="stepDeck('p1', 1)">›</button>
+          </div>
+          <a id="p1-dl-cur" class="btn" href="/launch/post-01-who-is-adhere/carousel-4x5/slide-01-meet-adhere.png?download=1" download>↓ Download Current Slide PNG</a>
+        </div>
+
+        <div>
+          <div class="card">
+            <h3><span>6 Slides Preview</span><span id="p1-counter" style="color:var(--yellow);font-size:13px;">Slide 01 / 06 (4:5)</span></h3>
+            <p class="sub">Switch between 4:5 and 9:16 at top right to inspect both native layouts.</p>
+            <div id="p1-thumbs" class="thumb-strip"></div>
+          </div>
+
+          <div class="card">
+            <h3><span>LinkedIn Caption (Executive Tone)</span><button class="btn primary" onclick="copyBox('p1-li-cap', this)">Copy LinkedIn Post</button></h3>
+            <div id="p1-li-cap" class="copy-box">Most digital builds break at the handoff.
+
+A brand hires one freelancer for identity, an agency for Figma screens, and a separate developer to piece it together on Shopify or React. Somewhere in the middle, the motion gets cut, mobile UX becomes an afterthought, and launch slips by months.
+
+That exact gap is why we built Adhere for Digital Solutions.
+
+Adhere is a digital product and creative studio where commercial strategy, UX/UI design, frontend engineering, and visual storytelling operate as one system—built on four non-negotiables:
+
+01. Innovative — Forward-thinking product architecture, not recycled templates.
+02. Precise — Exact in every typographic scale, mobile crop, and WCAG contrast detail.
+03. Reliable — Clear milestones, honest communication, and maintainable code your team owns.
+04. Tech-Savvy — Custom Shopify Online Store 2.0, React, TypeScript, Tailwind, and Odoo ERP.
+
+Swipe through the deck below to see how we think and build. Launching or rebuilding in 2026? Send us a DM.
+
+#DigitalProductDesign #ShopifyPlus #WebDevelopment #UXUI #BrandIdentity #FrontendEngineering #AdhereDigital</div>
+
+            <h3><span>Instagram / Facebook / TikTok Caption</span><button class="btn" onclick="copyBox('p1-ig-cap', this)">Copy IG / FB / TikTok</button></h3>
+            <div id="p1-ig-cap" class="copy-box">Where strategy, design, and code truly adhere. ⚡
+
+Meet Adhere — a digital product & creative studio built for founders and brands tired of cookie-cutter templates and broken agency handoffs.
+
+Instead of splitting your brand across disconnected vendors, we own the full craft under one roof:
+→ Product UX/UI & Responsive Web Design
+→ Custom Shopify OS 2.0 Themes & Full Store Launches
+→ React & TypeScript Web Applications
+→ Brand Identity, Technical SEO & Creative Media
+
+Swipe through to meet the studio → and DM us "START" if you're building something ambitious this year.
+
+#adheredigital #webdesignstudio #shopifydeveloper #uxuidesign #productdesign #digitalagency #brandidentity</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: LAUNCH POST 02 (WHAT WE BUILD) -->
+    <section id="tab-p2" class="section">
+      <div class="hero-header">
+        <div>
+          <span class="badge">PHASE 0 • POST #02 // SERVICES & 4-STEP PROCESS</span>
+          <h1>What We Build at <span>Adhere</span></h1>
+          <p>7-slide breakdown of all 8 capabilities (Web Design, Dev, UX/UI, Shopify, Branding, SEO, Photo/Video, Editing) + 4-Step Delivery Process.</p>
+        </div>
+        <div class="btn-row">
+          <button id="p2-btn-4x5" class="btn active-pill" onclick="setDeckRatio('p2', '4x5')">4:5 Feed (IG / LinkedIn / FB)</button>
+          <button id="p2-btn-9x16" class="btn" onclick="setDeckRatio('p2', '9x16')">9:16 Vertical (TikTok / Stories)</button>
+          <a class="btn primary" href="/launch/post-02-what-we-do/adhere-02-what-we-do-linkedin.pdf?download=1" download>↓ LinkedIn Services PDF</a>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="viewer-stage">
+          <div id="p2-frame" class="frame-box">
+            <button class="nav-arrow prev" onclick="stepDeck('p2', -1)">‹</button>
+            <img id="p2-main-img" src="/launch/post-02-what-we-do/carousel-4x5/slide-01-capabilities.png" alt="Slide" />
+            <button class="nav-arrow next" onclick="stepDeck('p2', 1)">›</button>
+          </div>
+          <a id="p2-dl-cur" class="btn" href="/launch/post-02-what-we-do/carousel-4x5/slide-01-capabilities.png?download=1" download>↓ Download Current Slide PNG</a>
+        </div>
+
+        <div>
+          <div class="card">
+            <h3><span>7 Slides Preview</span><span id="p2-counter" style="color:var(--yellow);font-size:13px;">Slide 01 / 07 (4:5)</span></h3>
+            <div id="p2-thumbs" class="thumb-strip"></div>
+          </div>
+
+          <div class="card">
+            <h3><span>LinkedIn Services Caption</span><button class="btn primary" onclick="copyBox('p2-li-cap', this)">Copy LinkedIn Post</button></h3>
+            <div id="p2-li-cap" class="copy-box">A great logo won't save a slow checkout. And clean code won't convert if the positioning and photography feel generic.
+
+Growth happens when every digital touchpoint speaks the same language. Here is what we build and deliver under one roof at Adhere:
+
+01 // Product UX/UI & Web Design — Research, Figma systems & bilingual RTL/LTR interfaces.
+02 // Web Development & Custom E-Commerce — Shopify OS 2.0, React, TypeScript & Odoo ERP.
+03 // Brand Identity & Art Direction — Distinctive marks, brand guidelines & launch systems.
+04 // Technical SEO & Creative Media — SEO paired with photography, videography & editing.
+
+Every project runs on our 4-step delivery framework: Discovery → Design → Engineer → Launch & Support.
+
+Planning a launch or redesign? DM "BUILD" to book a discovery call.
+
+#WebDesign #ShopifyDevelopment #ProductDesign #UXDesign #ReactJS #OdooERP #BrandStrategy #Adhere</div>
+
+            <h3><span>Instagram / Facebook / TikTok Caption</span><button class="btn" onclick="copyBox('p2-ig-cap', this)">Copy IG / FB / TikTok</button></h3>
+            <div id="p2-ig-cap" class="copy-box">8 integrated capabilities. 4 clear steps. Zero handoff friction. ⚡
+
+Here is everything we design, engineer, and produce for brands at Adhere:
+01 • Web Design & Conversion Layouts
+02 • Web Development (React, TypeScript, Next.js)
+03 • Product UX/UI & Design Systems
+04 • Custom Shopify OS 2.0 Storefronts
+05 • Brand Identity & Graphic Systems
+06 • Technical SEO & Performance
+07 • Studio & Product Photography
+08 • Cinematic Videography & Precision Editing
+
+Ready to upgrade your digital presence?
+→ DM "BUILD" or tap the link in bio.
+
+#digitalstudio #shopifyexperts #webdevelopment #uxdesign #brandingstudio #creativeproduction #adheredigital</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: LAUNCH POST 03 (PROMO VIDEOS) -->
+    <section id="tab-promo" class="section">
+      <div class="hero-header">
+        <div>
+          <span class="badge">PHASE 0 • POST #03 // 18.0s KINETIC AGENCY SHOWREEL</span>
+          <h1>Flagship Brand <span>Promo Videos</span></h1>
+          <p>Two native renders with 118 BPM studio showreel audio: <strong>9:16</strong> (TikTok, IG Reels, FB Reels) and <strong>4:5</strong> (LinkedIn, IG & FB Feed).</p>
+        </div>
+      </div>
+
+      <div class="video-duo">
+        <div class="card" style="display:flex;flex-direction:column;align-items:center;">
+          <h3 style="width:100%;">
+            <span>9:16 Vertical Promo (TikTok / Reels)</span>
+            <a class="btn primary" href="/launch/post-03-promo-videos/adhere-brand-promo-9x16.mp4?download=1" download>↓ Download 9:16 MP4</a>
+          </h3>
+          <p class="sub" style="width:100%;">1080 × 1920 • 30fps H.264 + AAC Beat</p>
+          <div class="frame-box tall">
+            <video src="/launch/post-03-promo-videos/adhere-brand-promo-9x16.mp4" controls loop muted playsinline></video>
+          </div>
+        </div>
+
+        <div class="card" style="display:flex;flex-direction:column;align-items:center;">
+          <h3 style="width:100%;">
+            <span>4:5 Feed Promo (LinkedIn / IG / FB)</span>
+            <a class="btn primary" href="/launch/post-03-promo-videos/adhere-brand-promo-4x5.mp4?download=1" download>↓ Download 4:5 MP4</a>
+          </h3>
+          <p class="sub" style="width:100%;">1080 × 1350 • 30fps H.264 + AAC Beat</p>
+          <div class="frame-box">
+            <video src="/launch/post-03-promo-videos/adhere-brand-promo-4x5.mp4" controls loop muted playsinline></video>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3><span>Universal Promo Video Caption + Optional 18s Voiceover Script</span><button class="btn primary" onclick="copyBox('promo-cap', this)">Copy Caption</button></h3>
+        <div id="promo-cap" class="copy-box">Transform your digital presence—without juggling five disconnected vendors. ⚡
+
+At Adhere, we take ambitious brands from first positioning workshop all the way to shipped code and launch media:
+• Custom Shopify OS 2.0 & Full Store Launches
+• Product UX/UI & Scalable Design Systems
+• React & TypeScript Web Applications
+• Brand Identity, SEO, Photo & Video Production
+
+Real work. Clean architecture. Built to convert.
+Follow along as we break down real builds—or DM "START" to talk about your project.
+
+#adhere #digitalagency #webdesign #shopify #uxui #react #branding #productdesign</div>
+      </div>
+    </section>
+
+    <!-- TAB 4: COVERS, HIGHLIGHTS & BIOS -->
+    <section id="tab-covers" class="section">
+      <div class="hero-header">
+        <div>
+          <span class="badge">COMPLETE 4-PLATFORM IDENTITY ASSETS</span>
+          <h1>Page Covers, Highlights <span>& Bios</span></h1>
+          <p>Ready-to-upload banners, circular avatars, IG highlight icons, and platform-tailored English bios.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>
+          <span>LinkedIn Company Cover Banner (2256 × 382 Retina)</span>
+          <a class="btn primary" href="/launch/page-covers/linkedin-company-cover.png?download=1" download>↓ Download LinkedIn Cover</a>
+        </h3>
+        <p class="sub">Left safe-zone cleared for LinkedIn's overlapping company logo box.</p>
+        <img class="cover-preview" src="/launch/page-covers/linkedin-company-cover.png" alt="LinkedIn Cover" />
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>
+            <span>Facebook Page Cover (1640 × 924)</span>
+            <a class="btn primary" href="/launch/page-covers/facebook-page-cover.png?download=1" download>↓ Download FB Cover</a>
+          </h3>
+          <img class="cover-preview" src="/launch/page-covers/facebook-page-cover.png" alt="Facebook Cover" />
+
+          <h3 style="margin-top:16px;">Profile Avatars (1080 × 1080)</h3>
+          <div class="btn-row" style="margin-top:8px;">
+            <a class="btn primary" href="/brand-assets/tiktok-avatar-founder-x-adhere.png?download=1" download>↓ Founder × Adhere PFP</a>
+            <a class="btn" href="/brand-assets/tiktok-avatar-adhere-mark.png?download=1" download>↓ Pure Adhere Logo PFP</a>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Instagram Story Highlight Covers (5 Icons • 1080×1080)</h3>
+          <p class="sub">Click any icon below to download:</p>
+          <div class="hl-row">
+            <a class="hl-item" href="/launch/page-covers/ig-highlight-01-about.png?download=1" download><img src="/launch/page-covers/ig-highlight-01-about.png" alt="About"/><span>About</span></a>
+            <a class="hl-item" href="/launch/page-covers/ig-highlight-02-services.png?download=1" download><img src="/launch/page-covers/ig-highlight-02-services.png" alt="Services"/><span>Services</span></a>
+            <a class="hl-item" href="/launch/page-covers/ig-highlight-03-work.png?download=1" download><img src="/launch/page-covers/ig-highlight-03-work.png" alt="Work"/><span>Work</span></a>
+            <a class="hl-item" href="/launch/page-covers/ig-highlight-04-process.png?download=1" download><img src="/launch/page-covers/ig-highlight-04-process.png" alt="Process"/><span>Process</span></a>
+            <a class="hl-item" href="/launch/page-covers/ig-highlight-05-contact.png?download=1" download><img src="/launch/page-covers/ig-highlight-05-contact.png" alt="Contact"/><span>Contact</span></a>
+          </div>
+
+          <h3><span>Ready-to-Copy Platform Bios</span><button class="btn" onclick="copyBox('all-bios', this)">Copy All Bios</button></h3>
+          <div id="all-bios" class="copy-box">[LINKEDIN TAGLINE]
+Digital product & creative studio crafting custom Shopify stores, React web apps, UX/UI systems & brand identities.
+
+[INSTAGRAM BIO]
+Where Strategy, Design & Code Adhere ⚡
+Custom Shopify OS 2.0 • React Web Apps • UX/UI • Brand & Media
+Led by @aslaan — DM "START" or explore work ↓
+
+[FACEBOOK INTRO]
+Your trusted digital partner for custom Shopify stores, modern React web applications, UX/UI design systems, brand identity, and creative media production.
+
+[TIKTOK BIO (<80 chars)]
+Designing & shipping stores + web apps that convert.
+Founder @ Adhere ↓ Work:</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: SHOWCASE 01 (YUCHIIE) -->
+    <section id="tab-yuchiie" class="section">
+      <div class="hero-header">
+        <div>
+          <span class="badge">SHOWCASE #01 // READY AFTER BRAND LAUNCH POSTS</span>
+          <h1>Case Study 01: <span>Yuchiie Fashion</span></h1>
+          <p>7-slide 9:16 Carousel + 16s Curtain-Split MP4 Reel. Next up in our step-by-step pipeline: <strong>Showcase #02 (Zero Guilt Protein Bars)</strong>.</p>
+        </div>
+        <div class="btn-row">
+          <a class="btn primary" href="/tiktok/showcase-01-yuchiie/video/yuchiie-tiktok-showcase.mp4?download=1" download>↓ Download Yuchiie 16s MP4 Reel</a>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="viewer-stage">
+          <div id="yu-frame" class="frame-box tall">
+            <button class="nav-arrow prev" onclick="stepDeck('yu', -1)">‹</button>
+            <img id="yu-main-img" src="/tiktok/showcase-01-yuchiie/carousel/slide-01-hook.png" alt="Yuchiie Slide" />
+            <button class="nav-arrow next" onclick="stepDeck('yu', 1)">›</button>
+          </div>
+          <a id="yu-dl-cur" class="btn" href="/tiktok/showcase-01-yuchiie/carousel/slide-01-hook.png?download=1" download>↓ Download Current Slide</a>
+        </div>
+
+        <div>
+          <div class="card">
+            <h3><span>Yuchiie 7-Slide Carousel</span><span id="yu-counter" style="color:var(--yellow);font-size:13px;">Slide 01 / 07</span></h3>
+            <div id="yu-thumbs" class="thumb-strip"></div>
+          </div>
+
+          <div class="card">
+            <h3>Yuchiie 16.0s Curtain-Split Motion Reel</h3>
+            <video style="width:100%;max-height:420px;border-radius:14px;background:#000;" src="/tiktok/showcase-01-yuchiie/video/yuchiie-tiktok-showcase.mp4" controls loop muted playsinline></video>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    const DECKS = {
+      p1: {
+        ratio: "4x5",
+        idx: 0,
+        base: "/launch/post-01-who-is-adhere",
+        files: [
+          "slide-01-meet-adhere.png",
+          "slide-02-the-gap.png",
+          "slide-03-our-dna.png",
+          "slide-04-shipped-proof.png",
+          "slide-05-founder-led.png",
+          "slide-06-cta.png"
+        ]
+      },
+      p2: {
+        ratio: "4x5",
+        idx: 0,
+        base: "/launch/post-02-what-we-do",
+        files: [
+          "slide-01-capabilities.png",
+          "slide-02-ux-web-design.png",
+          "slide-03-engineering-shopify.png",
+          "slide-04-branding-design.png",
+          "slide-05-seo-and-media.png",
+          "slide-06-how-we-work.png",
+          "slide-07-cta.png"
+        ]
+      },
+      yu: {
+        ratio: "9x16",
+        idx: 0,
+        fixedDir: "/tiktok/showcase-01-yuchiie/carousel",
+        files: [
+          "slide-01-hook.png",
+          "slide-02-brief.png",
+          "slide-03-cinematic-intro.png",
+          "slide-04-storefront.png",
+          "slide-05-mobile-ux.png",
+          "slide-06-engineering.png",
+          "slide-07-cta.png"
+        ]
+      }
+    };
+
+    function deckUrl(key, i) {
+      const d = DECKS[key];
+      const folder = d.fixedDir ? d.fixedDir : `${d.base}/carousel-${d.ratio}`;
+      return `${folder}/${d.files[i]}`;
+    }
+
+    function renderDeck(key) {
+      const d = DECKS[key];
+      const url = deckUrl(key, d.idx);
+      document.getElementById(`${key}-main-img`).src = url;
+      document.getElementById(`${key}-dl-cur`).href = `${url}?download=1`;
+      const ratioTxt = d.fixedDir ? "" : ` (${d.ratio.replace('x', ':')})`;
+      document.getElementById(`${key}-counter`).textContent = `Slide 0${d.idx + 1} / 0${d.files.length}${ratioTxt}`;
+
+      const frame = document.getElementById(`${key}-frame`);
+      frame.classList.toggle("tall", d.ratio === "9x16");
+
+      const strip = document.getElementById(`${key}-thumbs`);
+      strip.innerHTML = "";
+      d.files.forEach((f, idx) => {
+        const el = document.createElement("div");
+        el.className = "thumb" + (idx === d.idx ? " active" : "");
+        el.style.aspectRatio = d.ratio === "9x16" ? "9/16" : "4/5";
+        el.innerHTML = `<img src="${deckUrl(key, idx)}" alt="" />`;
+        el.onclick = () => { d.idx = idx; renderDeck(key); };
+        strip.appendChild(el);
+      });
+    }
+
+    function stepDeck(key, dir) {
+      const d = DECKS[key];
+      d.idx = (d.idx + dir + d.files.length) % d.files.length;
+      renderDeck(key);
+    }
+
+    function setDeckRatio(key, ratio) {
+      DECKS[key].ratio = ratio;
+      document.getElementById(`${key}-btn-4x5`).classList.toggle("active-pill", ratio === "4x5");
+      document.getElementById(`${key}-btn-9x16`).classList.toggle("active-pill", ratio === "9x16");
+      renderDeck(key);
+    }
+
+    function switchTab(id, btn) {
+      document.querySelectorAll(".section").forEach((s) => s.classList.remove("active"));
+      document.getElementById(`tab-${id}`).classList.add("active");
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+    }
+
+    function copyBox(id, btn) {
+      const txt = document.getElementById(id).innerText;
+      navigator.clipboard.writeText(txt).then(() => {
+        const old = btn.textContent;
+        btn.textContent = "✓ Copied!";
+        setTimeout(() => { btn.textContent = old; }, 1500);
+      });
+    }
+
+    renderDeck("p1");
+    renderDeck("p2");
+    renderDeck("yu");
+  </script>
+</body>
+</html>
