@@ -7,29 +7,72 @@ with Founder x Agency (Muhammad Aslaan | Adhere) positioning and strict TikTok S
 import os
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageOps
 
+import art
+from palette import get_theme, out_dir, asset
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FONT_DIR = os.path.join(ROOT, "assets", "fonts")
-BRAND_DIR = os.path.join(ROOT, "brand-assets")
-YUCHIIE_DIR = os.path.join(ROOT, "assets", "projects", "yuchiie")
-OUT_DIR = os.path.join(ROOT, "tiktok", "showcase-01-yuchiie", "carousel")
-os.makedirs(OUT_DIR, exist_ok=True)
+FONT_DIR = asset("assets", "fonts")
+BRAND_DIR = asset("brand-assets")
+YUCHIIE_DIR = asset("assets", "projects", "yuchiie")
+OUT_DIR = out_dir("tiktok", "showcase-01-yuchiie", "carousel")
 
 W, H = 1080, 1920
 
-# Brand Palette (All opaque RGBA tuples so ImageDraw never overwrites canvas alpha < 255!)
-BG_DARK = (18, 20, 27, 255)
-GRID_LINE = (26, 29, 39, 255)
-BG_CARD = (31, 34, 44, 255)
-BG_CARD_ALT = (24, 27, 36, 255)
-BORDER_SUBTLE = (52, 57, 72, 255)
-BORDER_GOLD_DIM = (128, 112, 24, 255)
-BG_EYEBROW = (38, 36, 22, 255)
-YELLOW = (252, 218, 0, 255)        # Adhere Bright Yellow #FCDA00
-YELLOW_MUTED_1 = (44, 42, 26, 255)
-YELLOW_MUTED_2 = (33, 33, 25, 255)
-WHITE = (255, 255, 255, 255)
-MUTED = (172, 180, 198, 255)
-INK = (17, 19, 24, 255)
+# ---------------------------------------------------------------------------
+# Palette — every colour comes from generator/palette.py (single source).
+# All tuples stay opaque RGBA so ImageDraw never overwrites canvas alpha < 255!
+# ---------------------------------------------------------------------------
+THEME = get_theme()
+
+
+def C(key: str) -> tuple:
+    return THEME.rgb(key)
+
+
+def CA(key: str, alpha: int = 255) -> tuple:
+    return THEME.rgba(key, alpha)
+
+
+BG_DARK = CA("bg")
+GRID_LINE = CA("grid")
+BG_CARD = CA("card")
+BG_CARD_ALT = CA("card_alt")
+BORDER_SUBTLE = CA("border")
+DIVIDER = CA("divider")
+TRACK = CA("track")
+BLOB_1 = CA("blob_1")
+BLOB_2 = CA("blob_2")
+BLOB_3 = CA("blob_3")
+BORDER_GOLD_DIM = CA("border_gold")
+BG_EYEBROW = CA("eyebrow_bg")
+YELLOW = CA("accent")                  # primary accent
+YELLOW_MUTED_1 = CA("accent_muted_1")
+YELLOW_MUTED_2 = CA("accent_muted_2")
+YELLOW_DEEP_1 = CA("accent_deep_1")
+YELLOW_DEEP_2 = CA("accent_deep_2")
+YELLOW_DEEP_3 = CA("accent_deep_3")
+WHITE = CA("text")
+MUTED = CA("text_muted")
+INK = CA("ink")
+HANDLE = CA("handle")
+IMG_FILL = CA("img_fill")
+DOT_1 = CA("dot_1")
+DOT_2 = CA("dot_2")
+PHONE_1 = CA("phone_1")
+PHONE_2 = CA("phone_2")
+
+# Yuchiie is the case study's own brand, not ours — its paper/ink swatches are
+# content and deliberately stay outside the theme.
+CLIENT_PAPER = (245, 242, 235, 255)
+CLIENT_INK = (80, 76, 70, 255)
+CLIENT_INK_2 = (65, 62, 58, 255)
+CLIENT_SWATCHES = [
+    ("#171717", (23, 23, 23, 255)),
+    ("#F5F2EB", (236, 231, 220, 255)),
+    ("#D7D0C5", (215, 208, 197, 255)),
+]
+CLIENT_SWATCH_OUTLINE = (180, 175, 166, 255)
+CLIENT_SWATCH_LABEL = (45, 45, 45, 255)
 
 # Safe Zone Horizontal Bounds
 LEFT = 68
@@ -55,7 +98,7 @@ def load_rgba(path: str) -> Image.Image:
     return Image.open(path).convert("RGBA")
 
 
-ADHERE_LOGO = load_rgba(os.path.join(BRAND_DIR, "adhere-logo-transparent-darkbg.png"))
+ADHERE_LOGO = art.logo(THEME)
 PROFILE_IMG = load_rgba(os.path.join(ROOT, "assets", "profile", "profile.webp"))
 
 
@@ -65,9 +108,11 @@ def rounded_image(
     radius: int,
     fit_mode: str = "cover",
     centering: tuple[float, float] = (0.5, 0.5),
-    bg_fill=(24, 24, 28, 255),
+    bg_fill=None,
 ) -> Image.Image:
     tw, th = size
+    if bg_fill is None:
+        bg_fill = IMG_FILL
     if fit_mode == "cover":
         fitted = ImageOps.fit(img, (tw, th), method=Image.Resampling.LANCZOS, centering=centering)
     else:
@@ -122,19 +167,18 @@ def make_base_canvas(slide_num: int, total_slides: int = 7, variant: int = 0) ->
 
     # Bauhaus geometric background shapes
     if variant % 2 == 0:
-        draw.pieslice((720, -140, 1320, 460), start=90, end=270, fill=(24, 28, 38, 255))
-        draw.pieslice((680, 1460, 1280, 2060), start=180, end=360, fill=(23, 27, 37, 255))
-        draw.rectangle((68, 1555, 86, 1573), fill=(115, 102, 18, 255))
-        draw.rectangle((86, 1537, 104, 1555), fill=(72, 66, 22, 255))
+        art.draw_plate(draw, (W, H), THEME, v2_boxes=((720, -140, 1320, 460), (680, 1460, 1280, 2060)))
+        draw.rectangle((68, 1555, 86, 1573), fill=YELLOW_DEEP_1)
+        draw.rectangle((86, 1537, 104, 1555), fill=YELLOW_DEEP_2)
     else:
-        draw.pieslice((-220, 1420, 380, 2020), start=270, end=90, fill=(23, 27, 37, 255))
-        draw.pieslice((760, 260, 1320, 820), start=90, end=270, fill=(23, 27, 37, 255))
-        draw.rectangle((868, 1545, 888, 1565), fill=(108, 96, 18, 255))
+        draw.pieslice((-220, 1420, 380, 2020), start=270, end=90, fill=BLOB_3)
+        draw.pieslice((760, 260, 1320, 820), start=90, end=270, fill=BLOB_3)
+        draw.rectangle((868, 1545, 888, 1565), fill=YELLOW_DEEP_3)
 
     # Ambient top-left yellow glow (composited cleanly via alpha_composite)
     glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     gdraw = ImageDraw.Draw(glow)
-    gdraw.ellipse((-180, 60, 440, 560), fill=(252, 218, 0, 20))
+    gdraw.ellipse((-180, 60, 440, 560), fill=CA("glow", 20))
     glow = glow.filter(ImageFilter.GaussianBlur(radius=120))
     canvas = Image.alpha_composite(canvas, glow)
     draw = ImageDraw.Draw(canvas)
@@ -146,7 +190,7 @@ def make_base_canvas(slide_num: int, total_slides: int = 7, variant: int = 0) ->
     canvas.alpha_composite(logo_sm, (LEFT, 162))
 
     div_x = LEFT + logo_w + 20
-    draw.line([(div_x, 170), (div_x, 208)], fill=(70, 76, 94, 255), width=2)
+    draw.line([(div_x, 170), (div_x, 208)], fill=DIVIDER, width=2)
     draw.text((div_x + 18, 177), "SHOWCASE 01 // YUCHIIE", font=F_MONO_SM, fill=MUTED)
 
     # Slide Counter Pill
@@ -159,7 +203,7 @@ def make_base_canvas(slide_num: int, total_slides: int = 7, variant: int = 0) ->
     draw.text((px + (pill_w - (tb[2] - tb[0])) // 2, py + 10), counter_txt, font=F_MONO_SM, fill=YELLOW)
 
     # Thin progress bar below header
-    draw.rectangle((LEFT, 234, RIGHT_FULL, 237), fill=(42, 46, 58, 255))
+    draw.rectangle((LEFT, 234, RIGHT_FULL, 237), fill=TRACK)
     prog_w = int((RIGHT_FULL - LEFT) * (slide_num / total_slides))
     draw.rectangle((LEFT, 234, LEFT + prog_w, 237), fill=YELLOW)
 
@@ -172,18 +216,13 @@ def make_base_canvas(slide_num: int, total_slides: int = 7, variant: int = 0) ->
         ax, ay = LEFT + 210, sy + 23
         draw.line([(ax, ay), (ax + 22, ay)], fill=YELLOW, width=2)
         draw.line([(ax + 15, ay - 6), (ax + 22, ay), (ax + 15, ay + 6)], fill=YELLOW, width=2)
-        draw.text((LEFT + 282, sy + 12), "@adhere.digital  •  Muhammad Aslaan", font=F_BODY_SM, fill=(138, 146, 166, 255))
+        draw.text((LEFT + 282, sy + 12), "@adhere.digital  •  Muhammad Aslaan", font=F_BODY_SM, fill=HANDLE)
 
     return canvas
 
 
 def draw_eyebrow(draw: ImageDraw.ImageDraw, x: int, y: int, text: str):
-    tb = draw.textbbox((0, 0), text, font=F_MONO)
-    pw = (tb[2] - tb[0]) + 42
-    ph = 44
-    draw.rounded_rectangle((x, y, x + pw, y + ph), radius=10, fill=BG_EYEBROW, outline=BORDER_GOLD_DIM, width=2)
-    draw.rectangle((x, y + 8, x + 5, y + ph - 8), fill=YELLOW)
-    draw.text((x + 21, y + 10), text, font=F_MONO, fill=YELLOW)
+    art.draw_eyebrow(draw, x, y, text, F_MONO, THEME, pad=21, ph=44, text_dy=10, radius=10, bar_inset=8)
 
 
 def draw_highlighted_lines(draw: ImageDraw.ImageDraw, x: int, y: int, lines: list[list[tuple[str, tuple]]], font_obj: ImageFont.FreeTypeFont, line_height: int):
@@ -236,8 +275,8 @@ def build_slide_01():
         [
             [("Most Shopify stores", WHITE)],
             [("look like templates.", WHITE)],
-            [("We built a ", WHITE), ("fashion", YELLOW)],
-            [("world", YELLOW), (" instead.", WHITE)],
+            [("We built a ", WHITE), ("fashion", CA("type_accent"))],
+            [("world", CA("type_accent")), (" instead.", WHITE)],
         ],
         F_DISPLAY_LG, 78,
     )
@@ -273,7 +312,7 @@ def build_slide_01():
     draw.text((LEFT + 120, 1330), "Muhammad Aslaan", font=F_SUB_MD, fill=WHITE)
     draw.text((LEFT + 120, 1366), "Founder @ Adhere  •  Product Design & Code", font=F_BODY_SM, fill=MUTED)
 
-    canvas.convert("RGB").save(os.path.join(OUT_DIR, "slide-01-hook.png"), "PNG", optimize=True)
+    art.apply_paper(canvas, THEME).convert("RGB").save(os.path.join(OUT_DIR, "slide-01-hook.png"), "PNG", optimize=True)
 
 
 # ==============================================================================
@@ -289,7 +328,7 @@ def build_slide_02():
         draw, LEFT, 336,
         [
             [("Loud interfaces", WHITE)],
-            [("kill ", WHITE), ("luxury fashion.", YELLOW)],
+            [("kill ", WHITE), ("luxury fashion.", CA("type_accent"))],
         ],
         F_DISPLAY_LG, 78,
     )
@@ -315,9 +354,9 @@ def build_slide_02():
     rbox = (rx, 668, rx + right_w, 668 + 556)
     add_shadow(canvas, rbox, radius=24, blur=24)
     draw = ImageDraw.Draw(canvas)
-    draw.rounded_rectangle(rbox, radius=24, fill=(245, 242, 235, 255))
+    draw.rounded_rectangle(rbox, radius=24, fill=CLIENT_PAPER)
 
-    draw.text((rx + 28, 696), "VISUAL SYSTEM", font=F_MONO_SM, fill=(80, 76, 70, 255))
+    draw.text((rx + 28, 696), "VISUAL SYSTEM", font=F_MONO_SM, fill=CLIENT_INK)
     ylogo = load_rgba(os.path.join(YUCHIIE_DIR, "logo-yuchiie.webp"))
     ylw = right_w - 64
     ylh = int(ylogo.height * (ylw / ylogo.width))
@@ -332,15 +371,15 @@ def build_slide_02():
     draw_paragraph(
         draw, rx + 28, 1022,
         "Clear wordmark + gestural brand signature.",
-        F_BODY_SM, right_w - 56, fill=(65, 62, 58, 255), line_h=28,
+        F_BODY_SM, right_w - 56, fill=CLIENT_INK_2, line_h=28,
     )
 
-    swatches = [("#171717", (23, 23, 23, 255)), ("#F5F2EB", (236, 231, 220, 255)), ("#D7D0C5", (215, 208, 197, 255))]
+    swatches = CLIENT_SWATCHES
     sw_w = (right_w - 56 - 24) // 3
     for i, (hex_code, scol) in enumerate(swatches):
         sx = rx + 28 + i * (sw_w + 12)
-        draw.rounded_rectangle((sx, 1098, sx + sw_w, 1160), radius=12, fill=scol, outline=(180, 175, 166, 255), width=2)
-        draw.text((sx + 6, 1170), hex_code, font=F_MONO_SM, fill=(45, 45, 45, 255))
+        draw.rounded_rectangle((sx, 1098, sx + sw_w, 1160), radius=12, fill=scol, outline=CLIENT_SWATCH_OUTLINE, width=2)
+        draw.text((sx + 6, 1170), hex_code, font=F_MONO_SM, fill=CLIENT_SWATCH_LABEL)
 
     pillars = [
         ("01", "Imagery Leads", "Full-bleed frames"),
@@ -356,7 +395,7 @@ def build_slide_02():
         draw.text((px + 20, 1320), title, font=F_BOLD_SM, fill=WHITE)
         draw.text((px + 20, 1356), sub, font=F_BODY_SM, fill=MUTED)
 
-    canvas.convert("RGB").save(os.path.join(OUT_DIR, "slide-02-brief.png"), "PNG", optimize=True)
+    art.apply_paper(canvas, THEME).convert("RGB").save(os.path.join(OUT_DIR, "slide-02-brief.png"), "PNG", optimize=True)
 
 
 # ==============================================================================
@@ -373,7 +412,7 @@ def build_slide_03():
         [
             [("A cinematic reveal", WHITE)],
             [("before a single", WHITE)],
-            [("price tag.", YELLOW)],
+            [("price tag.", CA("type_accent"))],
         ],
         F_DISPLAY_LG, 76,
     )
@@ -382,7 +421,7 @@ def build_slide_03():
     phone_x, phone_y = LEFT, 616
     add_shadow(canvas, (phone_x, phone_y, phone_x + phone_w, phone_y + phone_h), radius=38, blur=32, alpha=160)
     draw = ImageDraw.Draw(canvas)
-    draw.rounded_rectangle((phone_x - 8, phone_y - 8, phone_x + phone_w + 8, phone_y + phone_h + 8), radius=42, fill=(38, 41, 52, 255), outline=YELLOW, width=3)
+    draw.rounded_rectangle((phone_x - 8, phone_y - 8, phone_x + phone_w + 8, phone_y + phone_h + 8), radius=42, fill=PHONE_1, outline=YELLOW, width=3)
 
     intro_img = load_rgba(os.path.join(YUCHIIE_DIR, "intro-screenshot.webp"))
     intro_rnd = rounded_image(intro_img, (phone_w, phone_h), radius=34, fit_mode="cover")
@@ -409,13 +448,13 @@ def build_slide_03():
         ch = 250
         cbox = (rx, cy, rx + rw, cy + ch)
         draw.rounded_rectangle(cbox, radius=22, fill=BG_CARD, outline=BORDER_SUBTLE, width=2)
-        draw.rectangle((rx, cy + 26, rx + 6, cy + 72), fill=YELLOW)
+        art.draw_rule_hit(draw, rx, cy + 26, 6, 46, THEME)
         draw.text((rx + 24, cy + 26), tag, font=F_MONO_SM, fill=YELLOW)
         draw.text((rx + 24, cy + 62), heading, font=F_DISPLAY_SM, fill=WHITE)
         draw_paragraph(draw, rx + 24, cy + 112, desc, F_BODY_SM, rw - 48, fill=MUTED, line_h=30)
         cy += ch + 25
 
-    canvas.convert("RGB").save(os.path.join(OUT_DIR, "slide-03-cinematic-intro.png"), "PNG", optimize=True)
+    art.apply_paper(canvas, THEME).convert("RGB").save(os.path.join(OUT_DIR, "slide-03-cinematic-intro.png"), "PNG", optimize=True)
 
 
 # ==============================================================================
@@ -431,8 +470,8 @@ def build_slide_04():
         draw, LEFT, 336,
         [
             [("Campaign mood", WHITE)],
-            [("on top. ", WHITE), ("Commerce", YELLOW)],
-            [("underneath.", YELLOW)],
+            [("on top. ", WHITE), ("Commerce", CA("type_accent"))],
+            [("underneath.", CA("type_accent"))],
         ],
         F_DISPLAY_LG, 76,
     )
@@ -444,7 +483,7 @@ def build_slide_04():
     add_shadow(canvas, b1, radius=24, blur=26)
     draw = ImageDraw.Draw(canvas)
     draw.rounded_rectangle(b1, radius=24, fill=BG_CARD, outline=BORDER_SUBTLE, width=2)
-    for i, col in enumerate([(252, 218, 0, 255), (90, 96, 115, 255), (65, 70, 86, 255)]):
+    for i, col in enumerate([YELLOW, DOT_1, DOT_2]):
         draw.ellipse((LEFT + 22 + i * 20, 618, LEFT + 34 + i * 20, 630), fill=col)
     draw.text((LEFT + 98, 614), "HOMEPAGE // TRANSPARENT EDITORIAL HEADER", font=F_MONO_SM, fill=YELLOW)
 
@@ -457,7 +496,7 @@ def build_slide_04():
     add_shadow(canvas, b2, radius=24, blur=26)
     draw = ImageDraw.Draw(canvas)
     draw.rounded_rectangle(b2, radius=24, fill=BG_CARD, outline=BORDER_SUBTLE, width=2)
-    for i, col in enumerate([(252, 218, 0, 255), (90, 96, 115, 255), (65, 70, 86, 255)]):
+    for i, col in enumerate([YELLOW, DOT_1, DOT_2]):
         draw.ellipse((LEFT + 22 + i * 20, 1040, LEFT + 34 + i * 20, 1052), fill=col)
     draw.text((LEFT + 98, 1036), "COLLECTION // NATIVE OS 2.0 FILTERS & SIZES", font=F_MONO_SM, fill=YELLOW)
 
@@ -467,7 +506,7 @@ def build_slide_04():
     draw = ImageDraw.Draw(canvas)
     draw_corner_brackets(draw, (LEFT - 6, 1016, RIGHT_SAFE + 6, 1428), length=24, thickness=4)
 
-    canvas.convert("RGB").save(os.path.join(OUT_DIR, "slide-04-storefront.png"), "PNG", optimize=True)
+    art.apply_paper(canvas, THEME).convert("RGB").save(os.path.join(OUT_DIR, "slide-04-storefront.png"), "PNG", optimize=True)
 
 
 # ==============================================================================
@@ -483,8 +522,8 @@ def build_slide_05():
         draw, LEFT, 336,
         [
             [("Built for thumbs,", WHITE)],
-            [("not just ", WHITE), ("shrunk", YELLOW)],
-            [("down.", YELLOW)],
+            [("not just ", WHITE), ("shrunk", CA("type_accent"))],
+            [("down.", CA("type_accent"))],
         ],
         F_DISPLAY_LG, 76,
     )
@@ -493,7 +532,7 @@ def build_slide_05():
     mx, my = LEFT, 614
     add_shadow(canvas, (mx, my, mx + mw, my + mh), radius=40, blur=32, alpha=160)
     draw = ImageDraw.Draw(canvas)
-    draw.rounded_rectangle((mx - 8, my - 8, mx + mw + 8, my + mh + 8), radius=44, fill=(34, 37, 48, 255), outline=BORDER_SUBTLE, width=3)
+    draw.rounded_rectangle((mx - 8, my - 8, mx + mw + 8, my + mh + 8), radius=44, fill=PHONE_2, outline=BORDER_SUBTLE, width=3)
 
     mob = load_rgba(os.path.join(YUCHIIE_DIR, "mobile-screenshot.webp"))
     mob_rnd = rounded_image(mob, (mw, mh), radius=36, fit_mode="cover")
@@ -525,7 +564,7 @@ def build_slide_05():
         draw_paragraph(draw, rx + 24, cy + 114, body, F_BODY_SM, rw - 44, fill=MUTED, line_h=30)
         cy += ch + 26
 
-    canvas.convert("RGB").save(os.path.join(OUT_DIR, "slide-05-mobile-ux.png"), "PNG", optimize=True)
+    art.apply_paper(canvas, THEME).convert("RGB").save(os.path.join(OUT_DIR, "slide-05-mobile-ux.png"), "PNG", optimize=True)
 
 
 # ==============================================================================
@@ -541,7 +580,7 @@ def build_slide_06():
         draw, LEFT, 336,
         [
             [("Custom on surface.", WHITE)],
-            [("Native Shopify", YELLOW)],
+            [("Native Shopify", CA("type_accent"))],
             [("at the core.", WHITE)],
         ],
         F_DISPLAY_LG, 76,
@@ -579,7 +618,7 @@ def build_slide_06():
         draw.text((cx + 13, 1373), ch_txt, font=F_MONO_SM, fill=WHITE)
         cx += pw + 10
 
-    canvas.convert("RGB").save(os.path.join(OUT_DIR, "slide-06-engineering.png"), "PNG", optimize=True)
+    art.apply_paper(canvas, THEME).convert("RGB").save(os.path.join(OUT_DIR, "slide-06-engineering.png"), "PNG", optimize=True)
 
 
 # ==============================================================================
@@ -605,7 +644,7 @@ def build_slide_07():
         [
             [("Want a storefront", WHITE)],
             [("that feels like a", WHITE)],
-            [("campaign", YELLOW), (" & sells?", WHITE)],
+            [("campaign", CA("type_accent")), (" & sells?", WHITE)],
         ],
         F_DISPLAY_LG, 78,
     )
@@ -625,7 +664,7 @@ def build_slide_07():
     sy = 1004
     for s in services:
         draw.rounded_rectangle((LEFT, sy, RIGHT_SAFE, sy + 56), radius=14, fill=BG_CARD, outline=BORDER_SUBTLE, width=2)
-        draw.rectangle((LEFT, sy + 14, LEFT + 6, sy + 42), fill=YELLOW)
+        art.draw_rule_hit(draw, LEFT, sy + 14, 6, 28, THEME)
         draw.text((LEFT + 24, sy + 15), s, font=F_BOLD_SM, fill=WHITE)
         sy += 68
 
@@ -641,19 +680,16 @@ def build_slide_07():
     cbox = (LEFT, 1422, RIGHT_SAFE, 1502)
     add_shadow(canvas, cbox, radius=20, blur=22, alpha=120)
     draw = ImageDraw.Draw(canvas)
-    draw.rounded_rectangle(cbox, radius=20, fill=YELLOW)
     cta_txt = 'DM "SHOPIFY" OR TAP LINK IN BIO'
-    tb = draw.textbbox((0, 0), cta_txt, font=F_DISPLAY_SM)
-    tw_txt = (tb[2] - tb[0]) + 42
-    tx = LEFT + ((RIGHT_SAFE - LEFT) - tw_txt) // 2
-    draw.text((tx, 1443), cta_txt, font=F_DISPLAY_SM, fill=INK)
+    tx, _ty, tw_txt = art.draw_cta(draw, cbox, cta_txt, F_DISPLAY_SM, THEME, pad_right=42)
     # Crisp bold geometric vector arrow
-    ax = tx + (tb[2] - tb[0]) + 14
+    ax = tx + tw_txt + 14
     ay = 1463
-    draw.line([(ax, ay), (ax + 24, ay)], fill=INK, width=4)
-    draw.line([(ax + 15, ay - 8), (ax + 24, ay), (ax + 15, ay + 8)], fill=INK, width=4)
+    ink_arrow = THEME.rgba("cta_arrow")
+    draw.line([(ax, ay), (ax + 24, ay)], fill=ink_arrow, width=4)
+    draw.line([(ax + 15, ay - 8), (ax + 24, ay), (ax + 15, ay + 8)], fill=ink_arrow, width=4)
 
-    canvas.convert("RGB").save(os.path.join(OUT_DIR, "slide-07-cta.png"), "PNG", optimize=True)
+    art.apply_paper(canvas, THEME).convert("RGB").save(os.path.join(OUT_DIR, "slide-07-cta.png"), "PNG", optimize=True)
 
 
 if __name__ == "__main__":

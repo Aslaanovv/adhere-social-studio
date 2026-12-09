@@ -2,7 +2,7 @@
   "name": "adhere-social-studio",
   "version": "1.0.0",
   "private": true,
-  "description": "ADHERE — 4-platform social brand launch suite & showcase studio (generators + preview)",
+  "description": "ADHERE \u2014 4-platform social brand launch suite & showcase studio (generators + preview)",
   "scripts": {
     "preview": "python preview/serve.py",
     "brand": "python generator/extract_brand_assets.py",
@@ -10,7 +10,9 @@
     "promo": "python generator/generate_adhere_promo_videos.py",
     "carousel": "python generator/generate_yuchiie_carousel.py",
     "showcase-video": "python generator/generate_yuchiie_video.py",
-    "build": "npm run brand && npm run launch && npm run promo && npm run carousel && npm run showcase-video"
+    "build": "npm run brand && npm run launch && npm run promo && npm run carousel && npm run showcase-video",
+    "build:v3": "ADHERE_THEME=v3_emerald ADHERE_OUT_DIR=build/v3-preview npm run build",
+    "verify": "python generator/verify_theme_parity.py"
   },
   "devDependencies": {
     "@fontsource/plus-jakarta-sans": "^5.2.5",

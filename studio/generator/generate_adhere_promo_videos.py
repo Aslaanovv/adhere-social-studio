@@ -14,29 +14,51 @@ import numpy as np
 import imageio_ffmpeg
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
+import art
+from palette import get_theme, out_dir, asset
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FONT_DIR = os.path.join(ROOT, "assets", "fonts")
-BRAND_DIR = os.path.join(ROOT, "brand-assets")
-OUT_DIR = os.path.join(ROOT, "launch", "post-03-promo-videos")
-os.makedirs(OUT_DIR, exist_ok=True)
+FONT_DIR = asset("assets", "fonts")
+BRAND_DIR = asset("brand-assets")
+OUT_DIR = out_dir("launch", "post-03-promo-videos")
 
 FPS = 30
 DURATION = 18.0
 TOTAL_FRAMES = int(FPS * DURATION)
 
-BG_DARK = (18, 20, 27)
-GRID_LINE = (26, 29, 39)
-BG_CARD = (31, 34, 44)
-BG_CARD_ALT = (24, 27, 36)
-BORDER_SUBTLE = (52, 57, 72)
-BORDER_GOLD_DIM = (128, 112, 24)
-BG_EYEBROW = (38, 36, 22)
-YELLOW = (252, 218, 0)
-WHITE = (255, 255, 255)
-MUTED = (172, 180, 198)
-INK = (17, 19, 24)
-RED_DIM = (54, 26, 30)
-RED_ACCENT = (244, 92, 92)
+# ---------------------------------------------------------------------------
+# Palette — every colour comes from generator/palette.py (single source).
+# ---------------------------------------------------------------------------
+THEME = get_theme()
+
+
+def C(key: str) -> tuple:
+    return THEME.rgb(key)
+
+
+def CA(key: str, alpha: int = 255) -> tuple:
+    return THEME.rgba(key, alpha)
+
+
+BG_DARK = C("bg")
+GRID_LINE = C("grid")
+BG_CARD = C("card")
+BG_CARD_ALT = C("card_alt")
+BORDER_SUBTLE = C("border")
+DIVIDER = C("divider")
+TRACK = C("track")
+BLOB_1 = CA("blob_1")
+BLOB_3 = CA("blob_3")
+BORDER_GOLD_DIM = C("border_gold")
+BG_EYEBROW = C("eyebrow_bg")
+YELLOW = C("accent")
+YELLOW_MUTED_1 = CA("accent_muted_1")
+YELLOW_MUTED_2 = CA("accent_muted_2")
+WHITE = C("text")
+MUTED = C("text_muted")
+INK = C("ink")
+RED_DIM = C("danger_bg")
+RED_ACCENT = C("danger")
 
 
 def font(name: str, size: int) -> ImageFont.FreeTypeFont:
@@ -66,7 +88,7 @@ def rounded_rgba(img_path: str, size: tuple[int, int], radius: int) -> Image.Ima
     return out
 
 
-ADHERE_LOGO = Image.open(os.path.join(BRAND_DIR, "adhere-logo-transparent-darkbg.png")).convert("RGBA")
+ADHERE_LOGO = art.logo(THEME)
 AVATAR_SM = rounded_rgba(os.path.join(ROOT, "assets", "profile", "profile.webp"), (76, 76), 38)
 
 
@@ -115,10 +137,19 @@ def generate_promo_audio(wav_path: str):
     # Scene cut chimes (0.0, 3.4, 6.6, 8.0, 9.4, 10.8, 12.2, 15.2)
     cues = [0.02, 3.40, 6.60, 8.00, 9.40, 10.80, 12.20, 15.20]
     accents = np.zeros_like(t)
-    for c in cues:
-        dt = t - c
-        m = (dt >= 0) & (dt < 0.14)
-        accents[m] += 0.10 * np.exp(-dt[m] * 38.0) * np.sin(2 * np.pi * 784.0 * dt[m])
+
+    if THEME.name == "v3_emerald":
+        # Same hits, exact decay — no residual tail across the scene boundary.
+        for c in cues:
+            n0 = int(round(c * sr))
+            span = int(0.14 * sr)
+            k = np.arange(span, dtype=np.float64) / sr
+            accents[n0:n0 + span] += 0.10 * np.exp(-k * 38.0) * np.sin(2 * np.pi * 784.0 * k)
+    else:
+        for c in cues:
+            dt = t - c
+            m = (dt >= 0) & (dt < 0.14)
+            accents[m] += 0.10 * np.exp(-dt[m] * 38.0) * np.sin(2 * np.pi * 784.0 * dt[m])
 
     env = np.ones_like(t)
     fi, fo = int(0.2 * sr), int(0.45 * sr)
@@ -195,27 +226,21 @@ class PromoRenderer:
             bd.line([(gx, 0), (gx, self.h)], fill=(*GRID_LINE, 255), width=1)
         for gy in range(self.top_y, self.h, 220):
             bd.line([(0, gy), (self.w, gy)], fill=(*GRID_LINE, 255), width=1)
-        bd.pieslice((740, -160, 1340, 440), start=90, end=270, fill=(24, 28, 38, 255))
-        bd.pieslice((700, self.h - 420, 1300, self.h + 180), start=180, end=360, fill=(23, 27, 37, 255))
+        art.draw_plate(bd, (self.w, self.h), THEME, v2_boxes=((740, -160, 1340, 440), (700, self.h - 420, 1300, self.h + 180)))
 
     def draw_header(self, frame: Image.Image, draw: ImageDraw.ImageDraw, t: float, label: str):
         ty = self.top_y
         frame.alpha_composite(self.logo_sm, (self.left, ty))
         dx = self.left + self.logo_sm.width + 18
-        draw.line([(dx, ty + 8), (dx, ty + 40)], fill=(70, 76, 94, 255), width=2)
+        draw.line([(dx, ty + 8), (dx, ty + 40)], fill=(*DIVIDER, 255), width=2)
         draw.text((dx + 16, ty + 13), label, font=self.f_mono_sm, fill=(*MUTED, 255))
         by = ty + 64
-        draw.rectangle((self.left, by, self.right_hdr, by + 3), fill=(42, 46, 58, 255))
+        draw.rectangle((self.left, by, self.right_hdr, by + 3), fill=(*TRACK, 255))
         pw = int((self.right_hdr - self.left) * (t / DURATION))
         draw.rectangle((self.left, by, self.left + pw, by + 3), fill=(*YELLOW, 255))
 
     def draw_eyebrow(self, draw: ImageDraw.ImageDraw, x: int, y: int, text: str):
-        tb = draw.textbbox((0, 0), text, font=self.f_mono)
-        pw = (tb[2] - tb[0]) + 40
-        ph = 40
-        draw.rounded_rectangle((x, y, x + pw, y + ph), radius=9, fill=(*BG_EYEBROW, 255), outline=(*BORDER_GOLD_DIM, 255), width=2)
-        draw.rectangle((x, y + 7, x + 5, y + ph - 7), fill=(*YELLOW, 255))
-        draw.text((x + 20, y + 9), text, font=self.f_mono, fill=(*YELLOW, 255))
+        art.draw_eyebrow(draw, x, y, text, self.f_mono, THEME, pad=20, ph=40, text_dy=9)
 
     def render_frame(self, f_idx: int) -> bytes:
         t = f_idx / FPS
@@ -235,8 +260,8 @@ class PromoRenderer:
             # Animated Bauhaus D-waves sweeping in
             w_shift = int(p_in * 50)
             wy = y0 + (70 if self.is_tall else 50)
-            draw.pieslice((R - 290 + w_shift, wy, R - 20 + w_shift, wy + 270), start=270, end=90, fill=(44, 42, 26, 255))
-            draw.pieslice((R - 210 + w_shift, wy, R + 60 + w_shift, wy + 270), start=270, end=90, fill=(33, 33, 25, 255))
+            draw.pieslice((R - 290 + w_shift, wy, R - 20 + w_shift, wy + 270), start=270, end=90, fill=YELLOW_MUTED_1)
+            draw.pieslice((R - 210 + w_shift, wy, R + 60 + w_shift, wy + 270), start=270, end=90, fill=YELLOW_MUTED_2)
 
             self.draw_eyebrow(draw, L, y0, "MEET ADHERE  •  DESIGN × ENGINEERING × MEDIA")
             ly = y0 + (78 if self.is_tall else 62) + int((1 - p_in) * 35)
@@ -246,7 +271,7 @@ class PromoRenderer:
             hy = ly + self.logo_lg.height + (48 if self.is_tall else 34)
             lines = [
                 ("Transform Your", WHITE, 0.20),
-                ("Digital Presence.", YELLOW, 0.38),
+                ("Digital Presence.", THEME.rgb("type_accent"), 0.38),
             ]
             for idx, (txt, col, dly) in enumerate(lines):
                 lp = ease_out_cubic(prog(t, dly, 0.45))
@@ -275,7 +300,7 @@ class PromoRenderer:
             self.draw_eyebrow(draw, L, y0, "NO MORE BROKEN HANDOFFS")
 
             draw.text((L, y0 + 60), "Stop settling for", font=self.f_disp_lg, fill=(*WHITE, 255))
-            draw.text((L, y0 + 60 + lh), "disconnected teams.", font=self.f_disp_lg, fill=(*YELLOW, 255))
+            draw.text((L, y0 + 60 + lh), "disconnected teams.", font=self.f_disp_lg, fill=THEME.rgba("type_accent"))
 
             cards = [
                 ("DESIGN WITHOUT CODE", "Pretty Figma mockups that break in production", False, 0.15),
@@ -311,7 +336,7 @@ class PromoRenderer:
             self.draw_eyebrow(draw, L, y0, tag)
 
             draw.text((L, y0 + 60 + int((1 - p_card) * 22)), title, font=self.f_disp_lg, fill=(*WHITE, 255))
-            draw.text((L, y0 + 60 + lh + int((1 - p_card) * 28)), "Shipped end-to-end.", font=self.f_disp_lg, fill=(*YELLOW, 255))
+            draw.text((L, y0 + 60 + lh + int((1 - p_card) * 28)), "Shipped end-to-end.", font=self.f_disp_lg, fill=THEME.rgba("type_accent"))
 
             iy = y0 + 60 + 2 * lh + (28 if self.is_tall else 18) + int((1 - p_card) * 36)
             frame.alpha_composite(p_img, (L, iy))
@@ -344,7 +369,7 @@ class PromoRenderer:
             self.draw_header(frame, draw, t, "WHAT WE OFFER // 8 PILLARS")
             self.draw_eyebrow(draw, L, y0, "FULL-SPECTRUM DIGITAL CAPABILITIES")
             draw.text((L, y0 + 58), "Everything to launch,", font=self.f_disp_lg, fill=(*WHITE, 255))
-            draw.text((L, y0 + 58 + lh), "look sharp & scale.", font=self.f_disp_lg, fill=(*YELLOW, 255))
+            draw.text((L, y0 + 58 + lh), "look sharp & scale.", font=self.f_disp_lg, fill=THEME.rgba("type_accent"))
 
             caps = [
                 ("01", "Web Design", "Conversion-focused UI"),
@@ -386,7 +411,7 @@ class PromoRenderer:
 
             hy = ly + self.logo_lg.height + (36 if self.is_tall else 24)
             draw.text((L, hy), "Your Trusted", font=self.f_disp_xl, fill=(*WHITE, 255))
-            draw.text((L, hy + lh), "Digital Partner.", font=self.f_disp_xl, fill=(*YELLOW, 255))
+            draw.text((L, hy + lh), "Digital Partner.", font=self.f_disp_xl, fill=THEME.rgba("type_accent"))
 
             py = hy + 2 * lh + (22 if self.is_tall else 14)
             draw.text((L, py), "Custom Shopify  •  React Web Apps  •  Product UX/UI  •  Branding", font=self.f_body, fill=(*MUTED, 255))
@@ -402,14 +427,12 @@ class PromoRenderer:
 
             pulse = int(math.sin(st * 6.5) * 4)
             cy_btn = fy + fh + (28 if self.is_tall else 20)
-            draw.rounded_rectangle((L - pulse, cy_btn - pulse, R + pulse, cy_btn + 82 + pulse), radius=22, fill=(*YELLOW, 255))
             cta = 'DM "START" OR BOOK DISCOVERY'
-            tb = draw.textbbox((0, 0), cta, font=self.f_disp_sm)
-            tx = L + (W_BOX - ((tb[2] - tb[0]) + 40)) // 2
-            draw.text((tx, cy_btn + 24), cta, font=self.f_disp_sm, fill=(*INK, 255))
-            draw_arrow(draw, tx + (tb[2] - tb[0]) + 14, cy_btn + 43)
+            tx, _ty, tw = art.draw_cta(draw, (L - pulse, cy_btn - pulse, R + pulse, cy_btn + 82 + pulse),
+                                       cta, self.f_disp_sm, THEME)
+            draw_arrow(draw, tx + tw + 14, cy_btn + 43, color=THEME.rgba("cta_arrow"))
 
-        return frame.convert("RGB").tobytes()
+        return art.apply_paper(frame, THEME).convert("RGB").tobytes()
 
 
 def encode_ratio(ratio: str, wav_path: str):

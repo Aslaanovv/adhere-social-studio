@@ -8,9 +8,19 @@ import math
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
+from palette import out_dir, asset
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT_DIR = os.path.join(ROOT, "brand-assets")
-os.makedirs(OUT_DIR, exist_ok=True)
+OUT_DIR = out_dir("brand-assets")
+
+# Source scan of the printed logo. It is not committed; when it is absent we
+# keep the already-committed logo/avatar PNGs and skip this generator, so a
+# clean checkout can still run `npm run build` end to end.
+SRC_JPEG = os.environ.get("ADHERE_LOGO_SOURCE", asset("source-assets", "brand-scan.jpeg"))
+
+# The logo mark is extracted from artwork and is brand output, not a themed
+# surface — this generator deliberately does not read the colour theme.
+STUDIO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def extract_dark_logo(src_path: str, scale: int = 4) -> Image.Image:
@@ -179,7 +189,11 @@ def make_brand_avatar(dark_logo: Image.Image, out_path: str):
 
 
 if __name__ == "__main__":
-    dark_logo = extract_dark_logo("/tmp/arena-coding-uploads/IMG_2728.jpeg", scale=4)
+    if not os.path.isfile(SRC_JPEG):
+        print(f"No logo scan at {os.path.relpath(SRC_JPEG, STUDIO)} — keeping committed brand assets.")
+        raise SystemExit(0)
+
+    dark_logo = extract_dark_logo(SRC_JPEG, scale=4)
     light_logo = extract_light_logo(dark_logo)
 
     dark_path = os.path.join(OUT_DIR, "adhere-logo-transparent-darkbg.png")

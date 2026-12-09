@@ -8,41 +8,67 @@ Generate Adhere's Multi-Platform Brand Launch Graphics (Full English):
 import os
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageOps
 
+import art
+from palette import get_theme, out_dir, asset
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FONT_DIR = os.path.join(ROOT, "assets", "fonts")
-BRAND_DIR = os.path.join(ROOT, "brand-assets")
-LAUNCH_DIR = os.path.join(ROOT, "launch")
+FONT_DIR = asset("assets", "fonts")
+BRAND_DIR = asset("brand-assets")
+LAUNCH_DIR = out_dir("launch")
 
-COVERS_DIR = os.path.join(LAUNCH_DIR, "page-covers")
-P1_4X5_DIR = os.path.join(LAUNCH_DIR, "post-01-who-is-adhere", "carousel-4x5")
-P1_9X16_DIR = os.path.join(LAUNCH_DIR, "post-01-who-is-adhere", "carousel-9x16")
-P2_4X5_DIR = os.path.join(LAUNCH_DIR, "post-02-what-we-do", "carousel-4x5")
-P2_9X16_DIR = os.path.join(LAUNCH_DIR, "post-02-what-we-do", "carousel-9x16")
+COVERS_DIR = out_dir("launch", "page-covers")
+P1_4X5_DIR = out_dir("launch", "post-01-who-is-adhere", "carousel-4x5")
+P1_9X16_DIR = out_dir("launch", "post-01-who-is-adhere", "carousel-9x16")
+P2_4X5_DIR = out_dir("launch", "post-02-what-we-do", "carousel-4x5")
+P2_9X16_DIR = out_dir("launch", "post-02-what-we-do", "carousel-9x16")
 
-for d in [COVERS_DIR, P1_4X5_DIR, P1_9X16_DIR, P2_4X5_DIR, P2_9X16_DIR]:
-    os.makedirs(d, exist_ok=True)
+# ---------------------------------------------------------------------------
+# Palette — every colour comes from generator/palette.py (single source).
+# The local aliases keep the layout code below readable and untouched.
+# ---------------------------------------------------------------------------
+THEME = get_theme()
 
-# Opaque Brand Palette (Adhere Guidelines)
-BG_DARK = (18, 20, 27, 255)
-GRID_LINE = (26, 29, 39, 255)
-BG_CARD = (31, 34, 44, 255)
-BG_CARD_ALT = (24, 27, 36, 255)
-BORDER_SUBTLE = (52, 57, 72, 255)
-BORDER_GOLD_DIM = (128, 112, 24, 255)
-BG_EYEBROW = (38, 36, 22, 255)
-YELLOW = (252, 218, 0, 255)
-YELLOW_MUTED_1 = (44, 42, 26, 255)
-YELLOW_MUTED_2 = (33, 33, 25, 255)
-WHITE = (255, 255, 255, 255)
-MUTED = (172, 180, 198, 255)
-INK = (17, 19, 24, 255)
+
+def C(key: str) -> tuple:
+    return THEME.rgb(key)
+
+
+def CA(key: str, alpha: int = 255) -> tuple:
+    return THEME.rgba(key, alpha)
+
+
+BG_DARK = CA("bg")
+GRID_LINE = CA("grid")
+BG_CARD = CA("card")
+BG_CARD_ALT = CA("card_alt")
+BORDER_SUBTLE = CA("border")
+DIVIDER = CA("divider")
+TRACK = CA("track")
+HIGHLIGHT_BG = CA("highlight_bg")
+RING_TRACK = CA("ring_track")
+BLOB_1 = CA("blob_1")
+BLOB_2 = CA("blob_2")
+BLOB_3 = CA("blob_3")
+BLOB_4 = CA("blob_4")
+BORDER_GOLD_DIM = CA("border_gold")
+BG_EYEBROW = CA("eyebrow_bg")
+YELLOW = CA("accent")
+YELLOW_MUTED_1 = CA("accent_muted_1")
+YELLOW_MUTED_2 = CA("accent_muted_2")
+YELLOW_DEEP_1 = CA("accent_deep_1")
+WHITE = CA("text")
+MUTED = CA("text_muted")
+INK = CA("ink")
+FOOTNOTE = CA("footnote")
+NEUTRAL_CAP = CA("neutral_cap")
+NODE_LINE = CA("node_line")
 
 
 def font(name: str, size: int) -> ImageFont.FreeTypeFont:
     return ImageFont.truetype(os.path.join(FONT_DIR, name), size)
 
 
-ADHERE_LOGO = Image.open(os.path.join(BRAND_DIR, "adhere-logo-transparent-darkbg.png")).convert("RGBA")
+ADHERE_LOGO = art.logo(THEME)
 PROFILE_IMG = Image.open(os.path.join(ROOT, "assets", "profile", "profile.webp")).convert("RGBA")
 
 PROJ_IMGS = {
@@ -118,12 +144,7 @@ def draw_paragraph(draw: ImageDraw.ImageDraw, x: int, y: int, text: str, font_ob
 
 
 def draw_eyebrow(draw: ImageDraw.ImageDraw, x: int, y: int, text: str, f_mono: ImageFont.FreeTypeFont):
-    tb = draw.textbbox((0, 0), text, font=f_mono)
-    pw = (tb[2] - tb[0]) + 40
-    ph = 40
-    draw.rounded_rectangle((x, y, x + pw, y + ph), radius=9, fill=BG_EYEBROW, outline=BORDER_GOLD_DIM, width=2)
-    draw.rectangle((x, y + 7, x + 5, y + ph - 7), fill=YELLOW)
-    draw.text((x + 20, y + 9), text, font=f_mono, fill=YELLOW)
+    art.draw_eyebrow(draw, x, y, text, f_mono, THEME, pad=20, ph=40, text_dy=9)
 
 
 def draw_lines(draw: ImageDraw.ImageDraw, x: int, y: int, lines: list[list[tuple[str, tuple]]], font_obj: ImageFont.FreeTypeFont, lh: int) -> int:
@@ -152,11 +173,11 @@ def build_covers_and_highlights():
         ldraw.line([(0, gy), (lw, gy)], fill=GRID_LINE, width=1)
 
     # Bauhaus geometric right composition
-    ldraw.pieslice((1650, -140, 2280, 490), start=90, end=270, fill=(28, 32, 44, 255))
+    ldraw.pieslice((1650, -140, 2280, 490), start=90, end=270, fill=BLOB_4)
     ldraw.pieslice((1880, 20, 2220, 360), start=270, end=90, fill=YELLOW_MUTED_1)
     ldraw.pieslice((1980, 20, 2320, 360), start=270, end=90, fill=YELLOW_MUTED_2)
     ldraw.rectangle((2160, 44, 2196, 80), fill=YELLOW)
-    ldraw.rectangle((2124, 80, 2160, 116), fill=(115, 102, 18, 255))
+    ldraw.rectangle((2124, 80, 2160, 116), fill=YELLOW_DEEP_1)
 
     # Keep x < 360 clear on bottom-left for LinkedIn company logo overlay!
     f_li_tag = font("JetBrainsMono-Bold.ttf", 22)
@@ -175,7 +196,7 @@ def build_covers_and_highlights():
     logo_h = 148
     logo_w = int(ADHERE_LOGO.width * (logo_h / ADHERE_LOGO.height))
     li.alpha_composite(ADHERE_LOGO.resize((logo_w, logo_h), Image.Resampling.LANCZOS), (1790, 116))
-    li.convert("RGB").save(os.path.join(COVERS_DIR, "linkedin-company-cover.png"), "PNG", optimize=True)
+    art.apply_paper(li, THEME).convert("RGB").save(os.path.join(COVERS_DIR, "linkedin-company-cover.png"), "PNG", optimize=True)
 
     # --- B. Facebook Page Cover (1640 x 924, safe zone x=180..1460, y=100..820) ---
     fw, fh = 1640, 924
@@ -186,11 +207,11 @@ def build_covers_and_highlights():
     for gy in range(80, fh, 180):
         fdraw.line([(0, gy), (fw, gy)], fill=GRID_LINE, width=1)
 
-    fdraw.pieslice((1080, -120, 1820, 620), start=90, end=270, fill=(25, 29, 40, 255))
-    fdraw.pieslice((1180, 440, 1780, 1040), start=180, end=360, fill=(23, 27, 37, 255))
+    fdraw.pieslice((1080, -120, 1820, 620), start=90, end=270, fill=BLOB_2)
+    fdraw.pieslice((1180, 440, 1780, 1040), start=180, end=360, fill=BLOB_3)
 
     glow = Image.new("RGBA", (fw, fh), (0, 0, 0, 0))
-    ImageDraw.Draw(glow).ellipse((100, 80, 760, 640), fill=(252, 218, 0, 22))
+    ImageDraw.Draw(glow).ellipse((100, 80, 760, 640), fill=CA("glow", 22))
     glow = glow.filter(ImageFilter.GaussianBlur(radius=120))
     fb = Image.alpha_composite(fb, glow)
     fdraw = ImageDraw.Draw(fb)
@@ -244,7 +265,7 @@ def build_covers_and_highlights():
     fdraw = ImageDraw.Draw(fb)
     draw_brackets(fdraw, (982, 147, 1438, 745), length=26, thickness=5)
 
-    fb.convert("RGB").save(os.path.join(COVERS_DIR, "facebook-page-cover.png"), "PNG", optimize=True)
+    art.apply_paper(fb, THEME).convert("RGB").save(os.path.join(COVERS_DIR, "facebook-page-cover.png"), "PNG", optimize=True)
 
     # --- C. 5 Instagram Story Highlight Covers (1080 x 1080) ---
     highlights = [
@@ -256,9 +277,9 @@ def build_covers_and_highlights():
     ]
     for slug, label in highlights:
         S = 1080
-        hc = Image.new("RGBA", (S, S), (15, 20, 34, 255))
+        hc = Image.new("RGBA", (S, S), HIGHLIGHT_BG)
         hd = ImageDraw.Draw(hc)
-        hd.arc((56, 56, S - 56, S - 56), start=0, end=360, fill=(38, 46, 68, 255), width=12)
+        hd.arc((56, 56, S - 56, S - 56), start=0, end=360, fill=RING_TRACK, width=12)
         hd.arc((56, 56, S - 56, S - 56), start=210, end=330, fill=YELLOW, width=16)
         hd.arc((56, 56, S - 56, S - 56), start=30, end=150, fill=YELLOW, width=16)
 
@@ -284,7 +305,7 @@ def build_covers_and_highlights():
         elif "process" in slug:
             # 4 connected geometric nodes
             pts = [(cx - 105, cy - 85), (cx + 105, cy - 85), (cx - 105, cy + 85), (cx + 105, cy + 85)]
-            hd.line([pts[0], pts[1], pts[2], pts[3]], fill=(90, 100, 128, 255), width=12)
+            hd.line([pts[0], pts[1], pts[2], pts[3]], fill=NODE_LINE, width=12)
             for idx_p, (px, py) in enumerate(pts):
                 col = YELLOW if idx_p in (0, 3) else WHITE
                 hd.ellipse((px - 36, py - 36, px + 36, py + 36), fill=col)
@@ -297,7 +318,7 @@ def build_covers_and_highlights():
         f_hl = font("JetBrainsMono-Bold.ttf", 28)
         tb = hd.textbbox((0, 0), label, font=f_hl)
         hd.text(((S - (tb[2] - tb[0])) // 2, S - 210), label, font=f_hl, fill=YELLOW)
-        hc.convert("RGB").save(os.path.join(COVERS_DIR, f"ig-highlight-{slug}.png"), "PNG", optimize=True)
+        art.apply_paper(hc, THEME).convert("RGB").save(os.path.join(COVERS_DIR, f"ig-highlight-{slug}.png"), "PNG", optimize=True)
 
 
 # ==============================================================================
@@ -328,14 +349,13 @@ def make_adaptive_canvas(spec: SlideSpec, slide_num: int, total_slides: int, ser
         draw.line([(0, gy), (W, gy)], fill=GRID_LINE, width=1)
 
     if variant % 2 == 0:
-        draw.pieslice((740, -160, 1340, 440), start=90, end=270, fill=(24, 28, 38, 255))
-        draw.pieslice((700, H - 420, 1300, H + 180), start=180, end=360, fill=(23, 27, 37, 255))
+        art.draw_plate(draw, (W, H), THEME, v2_boxes=((740, -160, 1340, 440), (700, H - 420, 1300, H + 180)))
     else:
-        draw.pieslice((-220, H - 460, 380, H + 140), start=270, end=90, fill=(23, 27, 37, 255))
-        draw.pieslice((780, 220, 1320, 760), start=90, end=270, fill=(23, 27, 37, 255))
+        draw.pieslice((-220, H - 460, 380, H + 140), start=270, end=90, fill=BLOB_3)
+        draw.pieslice((780, 220, 1320, 760), start=90, end=270, fill=BLOB_3)
 
     glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    ImageDraw.Draw(glow).ellipse((-180, spec.top_y - 80, 440, spec.top_y + 420), fill=(252, 218, 0, 18))
+    ImageDraw.Draw(glow).ellipse((-180, spec.top_y - 80, 440, spec.top_y + 420), fill=CA("glow", 18))
     glow = glow.filter(ImageFilter.GaussianBlur(radius=115))
     canvas = Image.alpha_composite(canvas, glow)
     draw = ImageDraw.Draw(canvas)
@@ -350,7 +370,7 @@ def make_adaptive_canvas(spec: SlideSpec, slide_num: int, total_slides: int, ser
     canvas.alpha_composite(ADHERE_LOGO.resize((logo_w, logo_h), Image.Resampling.LANCZOS), (spec.left, ty))
 
     div_x = spec.left + logo_w + 18
-    draw.line([(div_x, ty + 8), (div_x, ty + 42)], fill=(70, 76, 94, 255), width=2)
+    draw.line([(div_x, ty + 8), (div_x, ty + 42)], fill=DIVIDER, width=2)
     draw.text((div_x + 16, ty + 13), series_label, font=f_mono_sm, fill=MUTED)
 
     pill_w, pill_h = 128, 40
@@ -361,7 +381,7 @@ def make_adaptive_canvas(spec: SlideSpec, slide_num: int, total_slides: int, ser
     draw.text((px + (pill_w - (tb[2] - tb[0])) // 2, ty + 13), ct, font=f_mono_sm, fill=YELLOW)
 
     bar_y = ty + 66
-    draw.rectangle((spec.left, bar_y, spec.right_hdr, bar_y + 3), fill=(42, 46, 58, 255))
+    draw.rectangle((spec.left, bar_y, spec.right_hdr, bar_y + 3), fill=TRACK)
     prog_w = int((spec.right_hdr - spec.left) * (slide_num / total_slides))
     draw.rectangle((spec.left, bar_y, spec.left + prog_w, bar_y + 3), fill=YELLOW)
 
@@ -370,7 +390,7 @@ def make_adaptive_canvas(spec: SlideSpec, slide_num: int, total_slides: int, ser
         draw.rounded_rectangle((spec.left, sy, spec.left + 252, sy + 44), radius=22, fill=BG_CARD, outline=BORDER_GOLD_DIM, width=2)
         draw.text((spec.left + 22, sy + 10), "SWIPE NEXT", font=f_mono_sm, fill=YELLOW)
         draw_arrow(draw, spec.left + 194, sy + 22, length=24, color=YELLOW, width=2)
-        draw.text((spec.left + 274, sy + 11), "ADHERE FOR DIGITAL SOLUTIONS", font=f_body_sm, fill=(132, 140, 160, 255))
+        draw.text((spec.left + 274, sy + 11), "ADHERE FOR DIGITAL SOLUTIONS", font=f_body_sm, fill=FOOTNOTE)
 
     return canvas
 
@@ -420,7 +440,7 @@ def build_post_01_for_ratio(ratio: str, out_dir: str) -> list[str]:
         [
             [("Where strategy,", WHITE)],
             [("design & code", WHITE)],
-            [("truly adhere.", YELLOW)],
+            [("truly adhere.", CA("type_accent"))],
         ],
         f_disp_lg, lh,
     )
@@ -437,11 +457,11 @@ def build_post_01_for_ratio(ratio: str, out_dir: str) -> list[str]:
     for i, v in enumerate(vals):
         vx = L + i * (vw + 12)
         d.rounded_rectangle((vx, strip_y, vx + vw, strip_y + 62), radius=14, fill=BG_CARD, outline=BORDER_SUBTLE, width=2)
-        d.rectangle((vx, strip_y + 16, vx + 5, strip_y + 46), fill=YELLOW)
+        art.draw_rule_hit(d, vx, strip_y + 16, 5, 30, THEME)
         d.text((vx + 16, strip_y + 20), v, font=f_mono_sm, fill=WHITE)
 
     p = os.path.join(out_dir, "slide-01-meet-adhere.png")
-    c.convert("RGB").save(p, "PNG", optimize=True)
+    art.apply_paper(c, THEME).convert("RGB").save(p, "PNG", optimize=True)
     saved.append(p)
 
     # --- SLIDE 2: WHY WE EXIST (THE BROKEN HANDOFF) ---
@@ -452,7 +472,7 @@ def build_post_01_for_ratio(ratio: str, out_dir: str) -> list[str]:
         d, L, y0 + 62,
         [
             [("Why most digital", WHITE)],
-            [("builds ", WHITE), ("fall flat.", YELLOW)],
+            [("builds ", WHITE), ("fall flat.", CA("type_accent"))],
         ],
         f_disp_lg, lh,
     )
@@ -470,14 +490,14 @@ def build_post_01_for_ratio(ratio: str, out_dir: str) -> list[str]:
         outline_c = YELLOW if is_adhere else BORDER_SUBTLE
         bg_c = BG_EYEBROW if is_adhere else BG_CARD
         d.rounded_rectangle((L, gy, R, gy + card_h), radius=22, fill=bg_c, outline=outline_c, width=2)
-        d.rectangle((L + W_BOX - 32, gy, L + W_BOX, gy + 32), fill=YELLOW if is_adhere else (64, 70, 88, 255))
+        d.rectangle((L + W_BOX - 32, gy, L + W_BOX, gy + 32), fill=YELLOW if is_adhere else NEUTRAL_CAP)
         d.text((L + 26, gy + 22), tag, font=f_mono_sm, fill=YELLOW)
         d.text((L + 26, gy + 56), title, font=f_disp_sm, fill=WHITE)
         draw_paragraph(d, L + 26, gy + 102, body, f_body_sm, W_BOX - 52, fill=WHITE if is_adhere else MUTED, line_h=30 if spec.is_tall else 27)
         gy += card_h + card_gap
 
     p = os.path.join(out_dir, "slide-02-the-gap.png")
-    c.convert("RGB").save(p, "PNG", optimize=True)
+    art.apply_paper(c, THEME).convert("RGB").save(p, "PNG", optimize=True)
     saved.append(p)
 
     # --- SLIDE 3: OUR 4 BRAND PILLARS ---
@@ -488,7 +508,7 @@ def build_post_01_for_ratio(ratio: str, out_dir: str) -> list[str]:
         d, L, y0 + 62,
         [
             [("Four principles", WHITE)],
-            [("behind ", WHITE), ("every ship.", YELLOW)],
+            [("behind ", WHITE), ("every ship.", CA("type_accent"))],
         ],
         f_disp_lg, lh,
     )
@@ -514,7 +534,7 @@ def build_post_01_for_ratio(ratio: str, out_dir: str) -> list[str]:
         draw_paragraph(d, bx + 24, by + 114, desc, f_body_sm, cw - 48, fill=MUTED, line_h=30 if spec.is_tall else 27)
 
     p = os.path.join(out_dir, "slide-03-our-dna.png")
-    c.convert("RGB").save(p, "PNG", optimize=True)
+    art.apply_paper(c, THEME).convert("RGB").save(p, "PNG", optimize=True)
     saved.append(p)
 
     # --- SLIDE 4: REAL SHIPPED WORK PREVIEW (2x2 Bento) ---
@@ -525,7 +545,7 @@ def build_post_01_for_ratio(ratio: str, out_dir: str) -> list[str]:
         d, L, y0 + 62,
         [
             [("Real products.", WHITE)],
-            [("Shipped ", WHITE), ("end-to-end.", YELLOW)],
+            [("Shipped ", WHITE), ("end-to-end.", CA("type_accent"))],
         ],
         f_disp_lg, lh,
     )
@@ -553,7 +573,7 @@ def build_post_01_for_ratio(ratio: str, out_dir: str) -> list[str]:
         d.text((bx + 18, by + img_h + 52), role, font=f_bold_sm, fill=WHITE)
 
     p = os.path.join(out_dir, "slide-04-shipped-proof.png")
-    c.convert("RGB").save(p, "PNG", optimize=True)
+    art.apply_paper(c, THEME).convert("RGB").save(p, "PNG", optimize=True)
     saved.append(p)
 
     # --- SLIDE 5: FOUNDER-LED LEADERSHIP ---
@@ -564,7 +584,7 @@ def build_post_01_for_ratio(ratio: str, out_dir: str) -> list[str]:
         d, L, y0 + 62,
         [
             [("Direct access to", WHITE)],
-            [("the ", WHITE), ("builders.", YELLOW)],
+            [("the ", WHITE), ("builders.", CA("type_accent"))],
         ],
         f_disp_lg, lh,
     )
@@ -599,12 +619,12 @@ def build_post_01_for_ratio(ratio: str, out_dir: str) -> list[str]:
     for df in diffs:
         ph = 72 if spec.is_tall else 60
         d.rounded_rectangle((L, dy, R, dy + ph), radius=16, fill=BG_CARD_ALT, outline=BORDER_SUBTLE, width=2)
-        d.rectangle((L, dy + 16, L + 6, dy + ph - 16), fill=YELLOW)
+        art.draw_rule_hit(d, L, dy + 16, 6, ph - 32, THEME)
         d.text((L + 24, dy + (ph - 24) // 2), df, font=f_bold_sm, fill=WHITE)
         dy += ph + (16 if spec.is_tall else 12)
 
     p = os.path.join(out_dir, "slide-05-founder-led.png")
-    c.convert("RGB").save(p, "PNG", optimize=True)
+    art.apply_paper(c, THEME).convert("RGB").save(p, "PNG", optimize=True)
     saved.append(p)
 
     # --- SLIDE 6: CTA ---
@@ -620,7 +640,7 @@ def build_post_01_for_ratio(ratio: str, out_dir: str) -> list[str]:
         d, L, hy,
         [
             [("Launching or", WHITE)],
-            [("rebuilding in ", WHITE), ("2026?", YELLOW)],
+            [("rebuilding in ", WHITE), ("2026?", CA("type_accent"))],
         ],
         f_disp_lg, lh,
     )
@@ -644,15 +664,12 @@ def build_post_01_for_ratio(ratio: str, out_dir: str) -> list[str]:
         cy2 += ch_h + (16 if spec.is_tall else 12)
 
     btn_y = spec.bottom_cta_y - (26 if spec.is_tall else 18)
-    d.rounded_rectangle((L, btn_y, R, btn_y + 78), radius=20, fill=YELLOW)
     cta = 'DM "START" OR VISIT LINK IN BIO'
-    tb = d.textbbox((0, 0), cta, font=f_disp_sm)
-    tx = L + (W_BOX - ((tb[2] - tb[0]) + 40)) // 2
-    d.text((tx, btn_y + 21), cta, font=f_disp_sm, fill=INK)
-    draw_arrow(d, tx + (tb[2] - tb[0]) + 14, btn_y + 40, length=24, color=INK, width=4)
+    tx, _ty, tw = art.draw_cta(d, (L, btn_y, R, btn_y + 78), cta, f_disp_sm, THEME)
+    draw_arrow(d, tx + tw + 14, btn_y + 40, length=24, color=THEME.rgba("cta_arrow"), width=4)
 
     p = os.path.join(out_dir, "slide-06-cta.png")
-    c.convert("RGB").save(p, "PNG", optimize=True)
+    art.apply_paper(c, THEME).convert("RGB").save(p, "PNG", optimize=True)
     saved.append(p)
 
     return saved
@@ -686,7 +703,7 @@ def build_post_02_for_ratio(ratio: str, out_dir: str) -> list[str]:
         d, L, y0 + 60,
         [
             [("Everything needed", WHITE)],
-            [("to ", WHITE), ("launch & grow.", YELLOW)],
+            [("to ", WHITE), ("launch & grow.", CA("type_accent"))],
         ],
         f_disp_lg, lh,
     )
@@ -721,7 +738,7 @@ def build_post_02_for_ratio(ratio: str, out_dir: str) -> list[str]:
         d.text((bx + 20, by + (92 if spec.is_tall else 78)), sub, font=f_body_sm, fill=MUTED)
 
     p = os.path.join(out_dir, "slide-01-capabilities.png")
-    c.convert("RGB").save(p, "PNG", optimize=True)
+    art.apply_paper(c, THEME).convert("RGB").save(p, "PNG", optimize=True)
     saved.append(p)
 
     # Helper for Service Deep-Dive Slides (Slides 2..5)
@@ -748,18 +765,18 @@ def build_post_02_for_ratio(ratio: str, out_dir: str) -> list[str]:
             bx = L + col * (dw + 18)
             by = dy + row * (dh + 14)
             dr.rounded_rectangle((bx, by, bx + dw, by + dh), radius=18, fill=BG_CARD, outline=BORDER_SUBTLE, width=2)
-            dr.rectangle((bx, by + 20, bx + 5, by + dh - 20), fill=YELLOW)
+            art.draw_rule_hit(dr, bx, by + 20, 5, dh - 40, THEME)
             dr.text((bx + 20, by + 18), dt, font=f_bold_sm, fill=YELLOW)
             draw_paragraph(dr, bx + 20, by + 50, dd, f_body_sm, dw - 36, fill=WHITE, line_h=27 if spec.is_tall else 24)
 
         out_p = os.path.join(out_dir, filename)
-        cv.convert("RGB").save(out_p, "PNG", optimize=True)
+        art.apply_paper(cv, THEME).convert("RGB").save(out_p, "PNG", optimize=True)
         saved.append(out_p)
 
     # --- SLIDE 2: PRODUCT UX/UI & WEB DESIGN ---
     build_pillar_slide(
         2, "ADHERE SERVICES // 01 DESIGN", "PILLAR 01 // WEB DESIGN & UX/UI",
-        [[("Interfaces built for", WHITE)], [("clarity & ", WHITE), ("action.", YELLOW)]],
+        [[("Interfaces built for", WHITE)], [("clarity & ", WHITE), ("action.", CA("type_accent"))]],
         "We design intuitive user journeys, scalable Figma design systems, and responsive layouts that remove friction.",
         "malmoum",
         [
@@ -774,7 +791,7 @@ def build_post_02_for_ratio(ratio: str, out_dir: str) -> list[str]:
     # --- SLIDE 3: WEB DEVELOPMENT & CUSTOM SHOPIFY ---
     build_pillar_slide(
         3, "ADHERE SERVICES // 02 ENGINEERING", "PILLAR 02 // SHOPIFY, REACT & ERP",
-        [[("Clean code that", WHITE)], [("ships & ", WHITE), ("scales.", YELLOW)]],
+        [[("Clean code that", WHITE)], [("ships & ", WHITE), ("scales.", CA("type_accent"))]],
         "From bespoke Shopify Online Store 2.0 themes to full-stack React web apps and Odoo ERP implementations.",
         "zero",
         [
@@ -789,7 +806,7 @@ def build_post_02_for_ratio(ratio: str, out_dir: str) -> list[str]:
     # --- SLIDE 4: BRAND IDENTITY & GRAPHIC DESIGN ---
     build_pillar_slide(
         4, "ADHERE SERVICES // 03 BRANDING", "PILLAR 03 // BRAND & ART DIRECTION",
-        [[("Visual systems", WHITE)], [("people ", WHITE), ("remember.", YELLOW)]],
+        [[("Visual systems", WHITE)], [("people ", WHITE), ("remember.", CA("type_accent"))]],
         "Memorable logos, comprehensive brand guidelines, packaging merchandising, and campaign art direction.",
         "lacamille",
         [
@@ -804,7 +821,7 @@ def build_post_02_for_ratio(ratio: str, out_dir: str) -> list[str]:
     # --- SLIDE 5: SEO, PHOTO, VIDEO & EDITING ---
     build_pillar_slide(
         5, "ADHERE SERVICES // 04 GROWTH & MEDIA", "PILLAR 04 // SEO & CONTENT PRODUCTION",
-        [[("Visibility + media", WHITE)], [("that ", WHITE), ("converts.", YELLOW)]],
+        [[("Visibility + media", WHITE)], [("that ", WHITE), ("converts.", CA("type_accent"))]],
         "Great websites fail with weak content or zero traffic. We pair technical SEO with photography, videography, and crisp editing.",
         "ehtwaa",
         [
@@ -824,7 +841,7 @@ def build_post_02_for_ratio(ratio: str, out_dir: str) -> list[str]:
         d, L, y0 + 60,
         [
             [("From first call to", WHITE)],
-            [("shipped ", WHITE), ("product.", YELLOW)],
+            [("shipped ", WHITE), ("product.", CA("type_accent"))],
         ],
         f_disp_lg, lh,
     )
@@ -840,14 +857,14 @@ def build_post_02_for_ratio(ratio: str, out_dir: str) -> list[str]:
     sgap = 20 if spec.is_tall else 14
     for code, title, body in steps:
         d.rounded_rectangle((L, sy, R, sy + sh), radius=20, fill=BG_CARD, outline=BORDER_SUBTLE, width=2)
-        d.rectangle((L, sy + 20, L + 6, sy + sh - 20), fill=YELLOW)
+        art.draw_rule_hit(d, L, sy + 20, 6, sh - 40, THEME)
         d.text((L + 26, sy + 18), code, font=f_mono_sm, fill=YELLOW)
         d.text((L + 26, sy + 48), title, font=f_disp_sm, fill=WHITE)
         draw_paragraph(d, L + 26, sy + (92 if spec.is_tall else 84), body, f_body_sm, W_BOX - 52, fill=MUTED, line_h=28 if spec.is_tall else 25)
         sy += sh + sgap
 
     p = os.path.join(out_dir, "slide-06-how-we-work.png")
-    c.convert("RGB").save(p, "PNG", optimize=True)
+    art.apply_paper(c, THEME).convert("RGB").save(p, "PNG", optimize=True)
     saved.append(p)
 
     # --- SLIDE 7: CTA ---
@@ -863,7 +880,7 @@ def build_post_02_for_ratio(ratio: str, out_dir: str) -> list[str]:
         d, L, hy,
         [
             [("One partner.", WHITE)],
-            [("Zero handoff ", WHITE), ("friction.", YELLOW)],
+            [("Zero handoff ", WHITE), ("friction.", CA("type_accent"))],
         ],
         f_disp_lg, lh,
     )
@@ -882,20 +899,17 @@ def build_post_02_for_ratio(ratio: str, out_dir: str) -> list[str]:
     for eng in engagements:
         eh = 78 if spec.is_tall else 66
         d.rounded_rectangle((L, ey, R, ey + eh), radius=16, fill=BG_CARD, outline=BORDER_SUBTLE, width=2)
-        d.rectangle((L, ey + 16, L + 6, ey + eh - 16), fill=YELLOW)
+        art.draw_rule_hit(d, L, ey + 16, 6, eh - 32, THEME)
         d.text((L + 24, ey + (eh - 24) // 2), eng, font=f_bold_sm, fill=WHITE)
         ey += eh + (16 if spec.is_tall else 12)
 
     btn_y = spec.bottom_cta_y - (26 if spec.is_tall else 18)
-    d.rounded_rectangle((L, btn_y, R, btn_y + 78), radius=20, fill=YELLOW)
     cta = 'DM "BUILD" TO BOOK A DISCOVERY CALL'
-    tb = d.textbbox((0, 0), cta, font=f_disp_sm)
-    tx = L + (W_BOX - ((tb[2] - tb[0]) + 40)) // 2
-    d.text((tx, btn_y + 21), cta, font=f_disp_sm, fill=INK)
-    draw_arrow(d, tx + (tb[2] - tb[0]) + 14, btn_y + 40, length=24, color=INK, width=4)
+    tx, _ty, tw = art.draw_cta(d, (L, btn_y, R, btn_y + 78), cta, f_disp_sm, THEME)
+    draw_arrow(d, tx + tw + 14, btn_y + 40, length=24, color=THEME.rgba("cta_arrow"), width=4)
 
     p = os.path.join(out_dir, "slide-07-cta.png")
-    c.convert("RGB").save(p, "PNG", optimize=True)
+    art.apply_paper(c, THEME).convert("RGB").save(p, "PNG", optimize=True)
     saved.append(p)
 
     return saved

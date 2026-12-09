@@ -9,33 +9,59 @@ import math
 import wave
 import struct
 import subprocess
+import tempfile
 import numpy as np
 import imageio_ffmpeg
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
+import art
+from palette import get_theme, out_dir, asset
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FONT_DIR = os.path.join(ROOT, "assets", "fonts")
-BRAND_DIR = os.path.join(ROOT, "brand-assets")
-YUCHIIE_DIR = os.path.join(ROOT, "assets", "projects", "yuchiie")
-OUT_VIDEO_DIR = os.path.join(ROOT, "tiktok", "showcase-01-yuchiie", "video")
-os.makedirs(OUT_VIDEO_DIR, exist_ok=True)
+FONT_DIR = asset("assets", "fonts")
+BRAND_DIR = asset("brand-assets")
+YUCHIIE_DIR = asset("assets", "projects", "yuchiie")
+OUT_VIDEO_DIR = out_dir("tiktok", "showcase-01-yuchiie", "video")
 
 W, H = 1080, 1920
 FPS = 30
 DURATION = 16.0
 TOTAL_FRAMES = int(FPS * DURATION)
 
-BG_DARK = (18, 20, 27)
-GRID_LINE = (26, 29, 39)
-BG_CARD = (31, 34, 44)
-BG_CARD_ALT = (24, 27, 36)
-BORDER_SUBTLE = (52, 57, 72)
-BORDER_GOLD_DIM = (128, 112, 24)
-BG_EYEBROW = (38, 36, 22)
-YELLOW = (252, 218, 0)
-WHITE = (255, 255, 255)
-MUTED = (172, 180, 198)
-INK = (17, 19, 24)
+# ---------------------------------------------------------------------------
+# Palette — every colour comes from generator/palette.py (single source).
+# ---------------------------------------------------------------------------
+THEME = get_theme()
+
+
+def C(key: str) -> tuple:
+    return THEME.rgb(key)
+
+
+def CA(key: str, alpha: int = 255) -> tuple:
+    return THEME.rgba(key, alpha)
+
+
+BG_DARK = C("bg")
+GRID_LINE = C("grid")
+BG_CARD = C("card")
+BG_CARD_ALT = C("card_alt")
+BORDER_SUBTLE = C("border")
+DIVIDER = C("divider")
+TRACK = C("track")
+BLOB_1 = CA("blob_1")
+BLOB_3 = CA("blob_3")
+BORDER_GOLD_DIM = C("border_gold")
+BG_EYEBROW = C("eyebrow_bg")
+YELLOW = C("accent")
+YELLOW_MUTED_1 = C("accent_muted_1")
+YELLOW_MUTED_2 = C("accent_muted_2")
+WHITE = C("text")
+MUTED = C("text_muted")
+INK = C("ink")
+DOT_1 = C("dot_1")
+DOT_2 = C("dot_2")
+PHONE_3 = C("phone_3")
 
 LEFT = 68
 RIGHT_SAFE = 906
@@ -85,7 +111,7 @@ def rounded_rgba(img_path: str, size: tuple[int, int], radius: int, centering=(0
 
 
 # Pre-load & pre-process assets once so 480-frame render flies in ~8 seconds!
-ADHERE_LOGO = Image.open(os.path.join(BRAND_DIR, "adhere-logo-transparent-darkbg.png")).convert("RGBA")
+ADHERE_LOGO = art.logo(THEME)
 LOGO_SM_H = 48
 LOGO_SM = ADHERE_LOGO.resize((int(ADHERE_LOGO.width * LOGO_SM_H / ADHERE_LOGO.height), LOGO_SM_H), Image.Resampling.LANCZOS)
 LOGO_LG_W = 340
@@ -107,8 +133,8 @@ for gx in range(68, W, 236):
     _bdraw.line([(gx, 0), (gx, H)], fill=(*GRID_LINE, 255), width=1)
 for gy in range(160, H, 240):
     _bdraw.line([(0, gy), (W, gy)], fill=(*GRID_LINE, 255), width=1)
-_bdraw.pieslice((720, -140, 1320, 460), start=90, end=270, fill=(24, 28, 38, 255))
-_bdraw.pieslice((680, 1460, 1280, 2060), start=180, end=360, fill=(23, 27, 37, 255))
+_bdraw.pieslice((720, -140, 1320, 460), start=90, end=270, fill=BLOB_1)
+_bdraw.pieslice((680, 1460, 1280, 2060), start=180, end=360, fill=BLOB_3)
 
 
 def draw_arrow(draw: ImageDraw.ImageDraw, x: int, y: int, length: int = 22, color=INK, width: int = 3):
@@ -132,22 +158,17 @@ def draw_brackets(draw: ImageDraw.ImageDraw, box: tuple[int, int, int, int], len
 def draw_top_chrome(frame: Image.Image, draw: ImageDraw.ImageDraw, t: float, phase_label: str):
     frame.alpha_composite(LOGO_SM, (LEFT, 164))
     div_x = LEFT + LOGO_SM.width + 18
-    draw.line([(div_x, 172), (div_x, 206)], fill=(70, 76, 94, 255), width=2)
+    draw.line([(div_x, 172), (div_x, 206)], fill=(*DIVIDER, 255), width=2)
     draw.text((div_x + 16, 178), phase_label, font=F_MONO_SM, fill=(*MUTED, 255))
 
     # Live timeline progress bar (top safe zone y=230)
-    draw.rectangle((LEFT, 230, RIGHT_FULL, 234), fill=(42, 46, 58, 255))
+    draw.rectangle((LEFT, 230, RIGHT_FULL, 234), fill=(*TRACK, 255))
     pw = int((RIGHT_FULL - LEFT) * (t / DURATION))
     draw.rectangle((LEFT, 230, LEFT + pw, 234), fill=(*YELLOW, 255))
 
 
 def draw_eyebrow(draw: ImageDraw.ImageDraw, x: int, y: int, text: str):
-    tb = draw.textbbox((0, 0), text, font=F_MONO)
-    pw = (tb[2] - tb[0]) + 40
-    ph = 42
-    draw.rounded_rectangle((x, y, x + pw, y + ph), radius=10, fill=(*BG_EYEBROW, 255), outline=(*BORDER_GOLD_DIM, 255), width=2)
-    draw.rectangle((x, y + 8, x + 5, y + ph - 8), fill=(*YELLOW, 255))
-    draw.text((x + 20, y + 9), text, font=F_MONO, fill=(*YELLOW, 255))
+    art.draw_eyebrow(draw, x, y, text, F_MONO, THEME, pad=20, ph=42, text_dy=9, radius=10, bar_inset=8)
 
 
 def render_frame(f_idx: int) -> bytes:
@@ -168,7 +189,7 @@ def render_frame(f_idx: int) -> bytes:
         lines = [
             ("Most Shopify stores", WHITE, 0.05),
             ("look like templates.", WHITE, 0.20),
-            ("We built a fashion", YELLOW, 0.38),
+            ("We built a fashion", THEME.rgb("type_accent"), 0.38),
             ("world instead.", WHITE, 0.50),
         ]
         cy = 334
@@ -219,12 +240,12 @@ def render_frame(f_idx: int) -> bytes:
 
         draw_eyebrow(draw, LEFT, 264, "QUIET INTERFACE  •  STRONGER IMAGERY")
         draw.text((LEFT, 334 + int((1 - p_in) * 26)), "Transparent nav.", font=F_DISP_LG, fill=(*WHITE, 255))
-        draw.text((LEFT, 410 + int((1 - p_in) * 36)), "Full-bleed campaigns.", font=F_DISP_LG, fill=(*YELLOW, 255))
+        draw.text((LEFT, 410 + int((1 - p_in) * 36)), "Full-bleed campaigns.", font=F_DISP_LG, fill=THEME.rgba("type_accent"))
 
         # Panning browser window
         b_box = (LEFT, 534, RIGHT_SAFE, 1068)
         draw.rounded_rectangle(b_box, radius=26, fill=(*BG_CARD, 255), outline=(*BORDER_SUBTLE, 255), width=2)
-        for i, col in enumerate([YELLOW, (90, 96, 115), (65, 70, 86)]):
+        for i, col in enumerate([YELLOW, DOT_1, DOT_2]):
             draw.ellipse((LEFT + 22 + i * 20, 554, LEFT + 34 + i * 20, 566), fill=(*col, 255))
         draw.text((LEFT + 96, 550), "yuchiie.myshopify.com  //  OS 2.0", font=F_MONO_SM, fill=(*YELLOW, 255))
 
@@ -250,7 +271,7 @@ def render_frame(f_idx: int) -> bytes:
             if fp > 0.02:
                 fx = LEFT + int((1.0 - fp) * 60)
                 draw.rounded_rectangle((fx, fy, RIGHT_SAFE + int((1.0 - fp) * 60), fy + 104), radius=20, fill=(*BG_CARD, 255), outline=(*BORDER_SUBTLE, 255), width=2)
-                draw.rectangle((fx, fy + 20, fx + 6, fy + 84), fill=(*YELLOW, 255))
+                art.draw_rule_hit(draw, fx, fy + 20, 6, 64, THEME)
                 draw.text((fx + 26, fy + 18), code, font=F_MONO_SM, fill=(*YELLOW, 255))
                 draw.text((fx + 26, fy + 52), desc, font=F_BOLD_SM, fill=(*WHITE, 255))
             fy += 120
@@ -265,7 +286,7 @@ def render_frame(f_idx: int) -> bytes:
 
         draw_eyebrow(draw, LEFT, 264, "ART DIRECTION  •  SHOPPING RAIL")
         draw.text((LEFT, 334 + int((1 - p_in) * 28)), "From moodboard", font=F_DISP_LG, fill=(*WHITE, 255))
-        draw.text((LEFT, 410 + int((1 - p_in) * 38)), "to native checkout.", font=F_DISP_LG, fill=(*YELLOW, 255))
+        draw.text((LEFT, 410 + int((1 - p_in) * 38)), "to native checkout.", font=F_DISP_LG, fill=THEME.rgba("type_accent"))
 
         # Top row: Editorial campaign card + Palette specs
         p1 = ease_out_cubic(prog(st, 0.15, 0.55))
@@ -307,11 +328,11 @@ def render_frame(f_idx: int) -> bytes:
 
         draw_eyebrow(draw, LEFT, 264, "MOBILE-FIRST  •  DEPENDENCY-FREE JS")
         draw.text((LEFT, 334 + int((1 - p_in) * 25)), "Built for thumbs.", font=F_DISP_LG, fill=(*WHITE, 255))
-        draw.text((LEFT, 410 + int((1 - p_in) * 35)), "Zero JS bloat.", font=F_DISP_LG, fill=(*YELLOW, 255))
+        draw.text((LEFT, 410 + int((1 - p_in) * 35)), "Zero JS bloat.", font=F_DISP_LG, fill=THEME.rgba("type_accent"))
 
         mp = ease_out_cubic(prog(st, 0.1, 0.55))
         mx, my = LEFT, 534 + int((1 - mp) * 70)
-        draw.rounded_rectangle((mx - 8, my - 8, mx + 386 + 8, my + 616 + 8), radius=42, fill=(36, 40, 52, 255), outline=(*YELLOW, 255), width=3)
+        draw.rounded_rectangle((mx - 8, my - 8, mx + 386 + 8, my + 616 + 8), radius=42, fill=(*PHONE_3, 255), outline=(*YELLOW, 255), width=3)
         frame.alpha_composite(MOBILE_CARD, (mx, my))
         draw = ImageDraw.Draw(frame)
 
@@ -359,8 +380,8 @@ def render_frame(f_idx: int) -> bytes:
 
         # Animated Bauhaus D-waves expanding on right
         wave_off = int(p_in * 45)
-        draw.pieslice((600 + wave_off, 260, 870 + wave_off, 530), start=270, end=90, fill=(44, 42, 26, 255))
-        draw.pieslice((665 + wave_off * 2, 260, 935 + wave_off * 2, 530), start=270, end=90, fill=(33, 33, 25, 255))
+        draw.pieslice((600 + wave_off, 260, 870 + wave_off, 530), start=270, end=90, fill=(*YELLOW_MUTED_1, 255))
+        draw.pieslice((665 + wave_off * 2, 260, 935 + wave_off * 2, 530), start=270, end=90, fill=(*YELLOW_MUTED_2, 255))
 
         ly_logo = 278 + int((1 - p_in) * 30)
         frame.alpha_composite(LOGO_LG, (LEFT, ly_logo))
@@ -369,7 +390,7 @@ def render_frame(f_idx: int) -> bytes:
         draw.text((LEFT, 530), "YOUR TRUSTED DIGITAL PARTNER", font=F_MONO, fill=(*YELLOW, 255))
         draw.text((LEFT, 582), "Want a storefront", font=F_DISP_LG, fill=(*WHITE, 255))
         draw.text((LEFT, 658), "that feels like a", font=F_DISP_LG, fill=(*WHITE, 255))
-        draw.text((LEFT, 734), "campaign & sells?", font=F_DISP_LG, fill=(*YELLOW, 255))
+        draw.text((LEFT, 734), "campaign & sells?", font=F_DISP_LG, fill=THEME.rgba("type_accent"))
 
         pillars = [
             "01  Custom Shopify & E-Commerce",
@@ -381,7 +402,7 @@ def render_frame(f_idx: int) -> bytes:
             pp = ease_out_cubic(prog(st, 0.18 + i * 0.12, 0.4))
             px = LEFT + int((1 - pp) * 40)
             draw.rounded_rectangle((px, py, RIGHT_SAFE, py + 62), radius=14, fill=(*BG_CARD, 255), outline=(*BORDER_SUBTLE, 255), width=2)
-            draw.rectangle((px, py + 14, px + 6, py + 48), fill=(*YELLOW, 255))
+            art.draw_rule_hit(draw, px, py + 14, 6, 34, THEME)
             draw.text((px + 24, py + 17), pil, font=F_BOLD_SM, fill=(*WHITE, 255))
             py += 76
 
@@ -394,18 +415,14 @@ def render_frame(f_idx: int) -> bytes:
         draw.text((LEFT + 118, 1152), "Muhammad Aslaan  •  Founder @ Adhere", font=F_BOLD_SM, fill=(*WHITE, 255))
         draw.text((LEFT + 118, 1188), "aslaansportfolio.vercel.app", font=F_MONO_SM, fill=(*YELLOW, 255))
 
-        # High-contrast Yellow CTA button with gentle pulse
+        # CTA plate with a gentle pulse
         pulse = int(math.sin(st * 6.0) * 4)
         cbox = (LEFT - pulse, 1280 - pulse, RIGHT_SAFE + pulse, 1368 + pulse)
-        draw.rounded_rectangle(cbox, radius=22, fill=(*YELLOW, 255))
         cta = 'DM "SHOPIFY" OR LINK IN BIO'
-        tb = draw.textbbox((0, 0), cta, font=F_DISP_SM)
-        tw_cta = (tb[2] - tb[0]) + 40
-        tx = LEFT + ((RIGHT_SAFE - LEFT) - tw_cta) // 2
-        draw.text((tx, 1306), cta, font=F_DISP_SM, fill=(*INK, 255))
-        draw_arrow(draw, tx + (tb[2] - tb[0]) + 14, 1325, length=24, color=(*INK, 255), width=4)
+        tx, _ty, tw_cta = art.draw_cta(draw, cbox, cta, F_DISP_SM, THEME, pad_right=40)
+        draw_arrow(draw, tx + tw_cta + 14, 1325, length=24, color=THEME.rgb("cta_arrow"), width=4)
 
-    return frame.convert("RGB").tobytes()
+    return art.apply_paper(frame, THEME).convert("RGB").tobytes()
 
 
 def generate_ambient_audio(wav_path: str):
@@ -432,10 +449,21 @@ def generate_ambient_audio(wav_path: str):
     # Tactile transition whoosh/clicks at scene cuts (0.0, 1.85 curtain, 3.3, 6.8, 10.3, 13.3)
     cues = [0.02, 1.85, 3.30, 6.80, 10.30, 13.30]
     clicks = np.zeros_like(t)
-    for c in cues:
-        dt = t - c
-        mask = (dt >= 0) & (dt < 0.12)
-        clicks[mask] += 0.11 * np.exp(-dt[mask] * 45.0) * np.sin(2 * np.pi * 880.0 * dt[mask])
+
+    if THEME.name == "v3_emerald":
+        # v3 bed: the count-in click is dropped (nothing happens yet at 0.02s),
+        # and each cue decays exactly instead of leaving a sub-audible tail.
+        # Same rhythm, cleaner top end.
+        for c in cues[1:]:
+            n0 = int(round(c * sr))
+            span = int(0.12 * sr)
+            k = np.arange(span, dtype=np.float64) / sr
+            clicks[n0:n0 + span] += 0.11 * np.exp(-k * 45.0) * np.sin(2 * np.pi * 880.0 * k)
+    else:
+        for c in cues:
+            dt = t - c
+            mask = (dt >= 0) & (dt < 0.12)
+            clicks[mask] += 0.11 * np.exp(-dt[mask] * 45.0) * np.sin(2 * np.pi * 880.0 * dt[mask])
 
     # Smooth fade-in (0.25s) and loop-friendly fade-out (0.45s)
     env = np.ones_like(t)
@@ -457,7 +485,7 @@ def generate_ambient_audio(wav_path: str):
 
 def main():
     ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
-    wav_path = "/tmp/yuchiie_audio.wav"
+    wav_path = os.path.join(tempfile.gettempdir(), "yuchiie_audio.wav")
     out_mp4 = os.path.join(OUT_VIDEO_DIR, "yuchiie-tiktok-showcase.mp4")
 
     print("Synthesizing minimalist editorial audio bed...")
