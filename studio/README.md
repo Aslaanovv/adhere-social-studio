@@ -67,6 +67,28 @@ npm run showcase-video
 
 All paths are resolved relative to the repository root, so it builds from any location.
 
+### Themes
+
+Assets render in **Neo-Emerald** — deep green + warm gold on near-black — which is
+`DEFAULT_THEME` in `generator/palette.py`.
+
+```bash
+ADHERE_THEME=v2_yellow npm run build            # the original yellow Bauhaus look
+ADHERE_OUT_DIR=build/v3-preview npm run build   # render without touching committed assets
+npm run verify                                  # prove v2_yellow still reproduces the committed set
+```
+
+Two rules keep this maintainable:
+
+- **Colour lives only in `generator/palette.py`.** Edit tokens there; never inline an RGB literal.
+- **Art primitives live in `generator/art.py`** (grain, vignette, logo retint, CTA, eyebrows,
+  rules, background plates). They read the active theme, so both looks share one code path.
+
+`npm run verify` regenerates the whole matrix into a scratch directory and compares it to what is
+committed. It reports PNGs by **pixel**, PDFs by **embedded content stream**, and MP4s by
+**decoded frames + audio** — container bytes vary between Pillow and ffmpeg builds, so they are
+not a valid gate.
+
 ---
 
 ## Output
@@ -87,6 +109,8 @@ The preview server is a plain static file server. To publish it:
 
 ```bash
 # Vercel — static output, no build step
+# (the repo's vercel.json already sets outputDirectory=studio, a no-op install, and the
+# / and /download/* rewrites — no build step runs)
 npx vercel --prod
 ```
 
@@ -97,5 +121,5 @@ Point the output directory at `preview/` and set the framework preset to **Other
 ## Notes
 
 - Fonts are pre-converted to `.ttf` and committed, so rendering never depends on `node_modules`.
-- `.mp4` files are generated, not sourced — re-running the build reproduces them byte-for-byte in shape.
+- `.mp4` files are generated, not sourced — re-running the build reproduces the same frames and audio.
 - Absolute paths were removed from every generator; nothing depends on where the repo is cloned.
