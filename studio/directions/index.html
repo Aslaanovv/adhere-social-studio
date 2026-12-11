@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ADHERE — Three Directions</title>
+<style>
+  :root { --ink:#111; --muted:#6b6963; --line:#dedbd3; --paper:#fafaf7; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink);
+         font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif; }
+  .wrap { max-width:1280px; margin:0 auto; padding:56px 32px 96px; }
+  header { border-bottom:1px solid var(--line); padding-bottom:24px; margin-bottom:48px; }
+  h1 { margin:0 0 8px; font-size:34px; letter-spacing:-.02em; }
+  .sub { color:var(--muted); font-size:14px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+  .dir { margin-bottom:64px; }
+  .dir-top { display:flex; align-items:baseline; gap:16px; margin-bottom:6px; flex-wrap:wrap; }
+  .num { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:13px;
+         color:var(--muted); }
+  h2 { margin:0; font-size:24px; letter-spacing:.04em; }
+  .line { color:var(--muted); font-size:15px; margin:0 0 16px; }
+  .dir img { width:100%; height:auto; display:block; border:1px solid var(--line); }
+  .spec { margin-top:10px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+          font-size:12px; color:var(--muted); }
+  .note { border-left:3px solid #d8613c; background:#fff; padding:16px 20px;
+          font-size:14px; line-height:1.6; margin:0 0 48px; }
+  .note b { display:block; margin-bottom:6px; }
+  a { color:#1f6fb2; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>ADHERE — Three Directions</h1>
+    <div class="sub">LinkedIn company cover · 2256 × 382 · copy from the launch copybook</div>
+  </header>
+
+  <div class="note">
+    <b>Two defects in these renders</b>
+    Swiss Index: the bottom-right label overruns the right edge. Drafting Table: the
+    dimension line reads as a border rather than an annotation. Both are noted, unfixed,
+    until a direction is chosen.
+  </div>
+
+  <section class="dir">
+    <div class="dir-top"><span class="num">01</span><h2>INSTRUMENT</h2></div>
+    <p class="line">Measured and engineered — a studio that shows its workings.</p>
+    <img src="linkedin-01-instrument.png" alt="Instrument direction, LinkedIn cover">
+    <div class="spec">graphite #0A0C0D · grid 188 × 95.5 · JetBrains Mono + Space Grotesk · signal #D8613C</div>
+  </section>
+
+  <section class="dir">
+    <div class="dir-top"><span class="num">02</span><h2>DRAFTING TABLE</h2></div>
+    <p class="line">Specified before it is built — blueprint discipline, no decoration.</p>
+    <img src="linkedin-02-drafting-table.png" alt="Drafting Table direction, LinkedIn cover">
+    <div class="spec">paper #F2F1EC · grid 24px · crop marks · annotation · ink #16303D + blue #1F6FB2</div>
+  </section>
+
+  <section class="dir">
+    <div class="dir-top"><span class="num">03</span><h2>SWISS INDEX</h2></div>
+    <p class="line">Systematic and confident — order as the loudest statement.</p>
+    <img src="linkedin-03-swiss-index.png" alt="Swiss Index direction, LinkedIn cover">
+    <div class="spec">warm white #F4F2ED · 12 columns at 188px · full-bleed red column #E63329 · Space Grotesk</div>
+  </section>
+
+</div>
+</body>
+</html>
